@@ -89,6 +89,9 @@ See [Architecture](docs/ARCHITECTURE.md), [Database design](docs/DATABASE_DESIGN
 Defaults are `open` and `medium`; timestamps are UTC; PUT replaces editable fields; deletion is permanent; title search is substring matching; pages default to 20 and cap at 100. The complete list is in [Assumptions](docs/ASSUMPTIONS.md).
 
 
+## Assessment answers
+
+
 ## Improvements with more time
 
 After mandatory behavior: concurrency with `rowversion`, database readiness health checks, accessibility/component tests, authentication, production observability, rate limiting, full-text search if measured need exists, and an approved Azure deployment.
