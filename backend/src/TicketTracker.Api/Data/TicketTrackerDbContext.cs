@@ -8,9 +8,20 @@ public sealed class TicketTrackerDbContext(DbContextOptions<TicketTrackerDbConte
     : DbContext(options)
 {
     public DbSet<Ticket> Tickets => Set<Ticket>();
+    public DbSet<User> Users => Set<User>();
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder) =>
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
         modelBuilder.ApplyConfiguration(new TicketConfiguration());
+        var user = modelBuilder.Entity<User>();
+        user.Property(row => row.Id).ValueGeneratedNever();
+        user.Property(row => row.Email).HasMaxLength(254).IsRequired();
+        user.Property(row => row.NormalizedEmail).HasMaxLength(254).UseCollation("Latin1_General_100_BIN2").IsRequired();
+        user.HasIndex(row => row.NormalizedEmail).IsUnique();
+        user.Property(row => row.PasswordHash).HasMaxLength(512).IsUnicode(false)
+            .UseCollation("Latin1_General_100_BIN2").IsRequired();
+        user.Property(row => row.DisplayName).HasMaxLength(100).IsRequired();
+    }
 }
 
 internal sealed class TicketConfiguration : IEntityTypeConfiguration<Ticket>

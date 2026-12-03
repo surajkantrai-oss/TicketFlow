@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Net.Http.Headers;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
@@ -7,7 +9,10 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using TicketTracker.Api.Contracts;
 using TicketTracker.Api.Data;
+using TicketTracker.Api.Services;
 
 namespace TicketTracker.Tests;
 
@@ -16,7 +21,7 @@ public sealed class TicketSqlTests(SqlTicketFixture fixture) : IClassFixture<Sql
     [SqlFact]
     public async Task CrudSearchPaginationAndSummaryUseSqlServer()
     {
-        using var client = fixture.CreateClient();
+        using var client = await fixture.CreateSignedInClient();
         await AssertSummary(client, total: 0, open: 0, inProgress: 0, low: 0);
         var first = await Create(client, new { title = "  Printer 100%  ", priority = "low" });
         var second = await Create(client, new { title = "Printer 100A" });
@@ -63,7 +68,7 @@ public sealed class TicketSqlTests(SqlTicketFixture fixture) : IClassFixture<Sql
     [SqlFact]
     public async Task InvalidInputsAndMissingRecordsReturnProblemDetails()
     {
-        using var client = fixture.CreateClient();
+        using var client = await fixture.CreateSignedInClient();
         foreach (var payload in new[]
         {
             """{"title":"   "}""",
@@ -146,6 +151,18 @@ public sealed class SqlTicketFixture : WebApplicationFactory<Program>, IAsyncLif
 {
     internal const string ConnectionVariable = "TICKETFLOW_TEST_SQL";
     private readonly string? _connection = CreateIsolatedConnection();
+    internal const string DemoEmail = "reviewer@example.test";
+    internal static readonly string DemoPassword = "Aa1!" + Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
+
+    internal async Task<HttpClient> CreateSignedInClient()
+    {
+        var client = CreateClient();
+        using var response = await client.PostAsJsonAsync("/api/auth/login", new { email = DemoEmail, password = DemoPassword });
+        response.EnsureSuccessStatusCode();
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", body.GetProperty("access_token").GetString());
+        return client;
+    }
 
     private static string? CreateIsolatedConnection()
     {
@@ -165,6 +182,7 @@ public sealed class SqlTicketFixture : WebApplicationFactory<Program>, IAsyncLif
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
+        TestAuthentication.Configure(builder);
         builder.ConfigureAppConfiguration((_, configuration) =>
             configuration.AddInMemoryCollection(new Dictionary<string, string?>
             {
@@ -172,7 +190,14 @@ public sealed class SqlTicketFixture : WebApplicationFactory<Program>, IAsyncLif
             }));
     }
 
-    Task IAsyncLifetime.InitializeAsync() => WithDatabase(db => db.Database.MigrateAsync());
+    async Task IAsyncLifetime.InitializeAsync()
+    {
+        await WithDatabase(db => db.Database.MigrateAsync());
+        if (_connection is null) return;
+        await using var scope = Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<UserProvisioning>()
+            .CreateAsync(DemoEmail, DemoPassword, "Test Reviewer", CancellationToken.None);
+    }
 
     async Task IAsyncLifetime.DisposeAsync()
     {

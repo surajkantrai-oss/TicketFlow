@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TicketTracker.Api.Contracts;
 using TicketTracker.Api.Domain;
@@ -13,6 +14,8 @@ public sealed class TicketsController(TicketService tickets) : ControllerBase
 {
     /// <summary>Creates an open ticket and returns its resource URL.</summary>
     [HttpPost]
+    [Authorize]
+    [ProducesResponseType<ProblemDetails>(401)]
     [ProducesResponseType<TicketResponse>(201)]
     [ProducesResponseType<ValidationProblemDetails>(400)]
     public async Task<ActionResult<TicketResponse>> Create(CreateTicketRequest request, CancellationToken ct)
@@ -53,6 +56,8 @@ public sealed class TicketsController(TicketService tickets) : ControllerBase
 
     /// <summary>Replaces the editable fields of an existing ticket.</summary>
     [HttpPut("{id}")]
+    [Authorize]
+    [ProducesResponseType<ProblemDetails>(401)]
     [ProducesResponseType<TicketResponse>(200)]
     [ProducesResponseType<ValidationProblemDetails>(400)]
     [ProducesResponseType<ProblemDetails>(404)]
@@ -64,6 +69,8 @@ public sealed class TicketsController(TicketService tickets) : ControllerBase
 
     /// <summary>Permanently deletes a ticket.</summary>
     [HttpDelete("{id}")]
+    [Authorize]
+    [ProducesResponseType<ProblemDetails>(401)]
     [ProducesResponseType(204)]
     [ProducesResponseType<ValidationProblemDetails>(400)]
     [ProducesResponseType<ProblemDetails>(404)]

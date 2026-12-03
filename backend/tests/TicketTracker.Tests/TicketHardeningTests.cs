@@ -20,7 +20,7 @@ public sealed class TicketHardeningTests(SqlTicketFixture fixture) : IClassFixtu
     [SqlFact]
     public async Task WireBoundariesProtectServerOwnedFields()
     {
-        using var client = fixture.CreateClient();
+        using var client = await fixture.CreateSignedInClient();
         foreach (var body in new[] { "{}", """{"title":null}""", """{"title":""}""", """{"title":""" })
         {
             using var content = new StringContent(body, Encoding.UTF8, "application/json");
@@ -86,7 +86,7 @@ public sealed class TicketHardeningTests(SqlTicketFixture fixture) : IClassFixtu
     [SqlFact]
     public async Task SearchUsesLiteralTextAndSqlCollation()
     {
-        using var client = fixture.CreateClient();
+        using var client = await fixture.CreateSignedInClient();
         const string title = "QA O’Neil's Café [%_]";
         using var actual = await client.PostAsJsonAsync("/api/tickets", new { title });
         using var similar = await client.PostAsJsonAsync("/api/tickets", new { title = "QA O’Neil's Cafe [AB]" });
@@ -113,7 +113,10 @@ public sealed class TicketHardeningTests(SqlTicketFixture fixture) : IClassFixtu
         await using var scope = fixture.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<TicketTrackerDbContext>();
         Assert.StartsWith("TicketFlow_Test_", db.Database.GetDbConnection().Database);
-        Assert.Equal("20261203115739_InitialTickets", Assert.Single(await db.Database.GetAppliedMigrationsAsync()));
+        var migrations = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
+        Assert.Equal(2, migrations.Length);
+        Assert.Equal("20261203115739_InitialTickets", migrations[0]);
+        Assert.EndsWith("_AddUsersForAuthentication", migrations[1]);
         Assert.True(await db.Database.CanConnectAsync());
 
         async Task<int> Insert(string? title, string status, string priority, Guid? id = null)
