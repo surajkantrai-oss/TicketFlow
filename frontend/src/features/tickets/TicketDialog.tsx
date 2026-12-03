@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
@@ -42,12 +42,28 @@ export function TicketDialog({ id, close, complete }: {
   id: string | null; close: () => void; complete: (message: string, navigate: boolean) => void
 }) {
   const [mode, setMode] = useState<'details' | 'edit' | 'delete'>('details')
+  const writeInFlight = useRef(false)
   const client = useQueryClient()
   const detail = useQuery({
     queryKey: ticketKeys.detail(id ?? ''),
     queryFn: ({ signal }) => tickets.detail(id ?? '', signal),
     enabled: id !== null,
   })
+
+  async function run(action: Action) {
+    if (writeInFlight.current) return
+    writeInFlight.current = true
+    try {
+      return await mutation.mutateAsync(action)
+    } finally {
+      writeInFlight.current = false
+    }
+  }
+
+  function runButtonAction(action: Action) {
+    // Mutation state renders the error for button actions. Forms map errors to fields.
+    void run(action).catch(() => undefined)
+  }
 
   const mutation = useMutation({
     mutationFn: save,
@@ -73,28 +89,28 @@ export function TicketDialog({ id, close, complete }: {
   const heading = id === null ? 'New ticket' : mode === 'edit' ? 'Edit ticket' : mode === 'delete' ? 'Delete ticket' : 'Ticket details'
 
   return <Dialog title={heading} close={close} busy={mutation.isPending}>
-    {id === null ? <TicketForm submit={(body) => mutation.mutateAsync({ type: 'create', body: { title: body.title, description: body.description, priority: body.priority } })} close={close} />
+    {id === null ? <TicketForm busy={mutation.isPending} submit={(body) => run({ type: 'create', body: { title: body.title, description: body.description, priority: body.priority } })} close={close} />
       : detail.isPending ? <Loading label="Loading ticket…" />
       : detail.isError || !ticket ? <ErrorState message={detail.error ? describeError(detail.error) : 'This ticket no longer exists.'}
           retry={detail.error instanceof ApiError && detail.error.status === 404 ? undefined : () => void detail.refetch()} />
-      : mode === 'edit' ? <TicketForm ticket={ticket} submit={(body) => mutation.mutateAsync({ type: 'edit', id, body })} close={() => switchMode('details')} />
+      : mode === 'edit' ? <TicketForm busy={mutation.isPending} ticket={ticket} submit={(body) => run({ type: 'edit', id, body })} close={() => switchMode('details')} />
       : mode === 'delete' ? <div className="dialog-body">
           <p>Delete <strong>{ticket.title}</strong>? This action permanently removes the ticket.</p>
           {mutation.isError && <ErrorState message={describeError(mutation.error)} />}
           <div className="dialog-actions"><button data-dialog-focus className="button secondary" disabled={mutation.isPending} onClick={() => switchMode('details')}>Cancel</button>
-            <button className="button danger" disabled={mutation.isPending} onClick={() => mutation.mutate({ type: 'delete', id })}>
+            <button className="button danger" disabled={mutation.isPending} onClick={() => runButtonAction({ type: 'delete', id })}>
               {mutation.isPending ? 'Deleting…' : 'Delete ticket'}
             </button></div>
         </div>
       : <TicketDetails ticket={ticket} busy={mutation.isPending} error={mutation.error}
           notice={mutation.isSuccess ? 'Status updated.' : ''}
-          changeStatus={(status) => mutation.mutate({ type: 'status', id, status })}
+          changeStatus={(status) => runButtonAction({ type: 'status', id, status })}
           edit={() => switchMode('edit')} remove={() => switchMode('delete')} />}
   </Dialog>
 }
 
-function TicketForm({ ticket, submit, close }: {
-  ticket?: Ticket; submit: (body: UpdateTicket) => Promise<Ticket | void>; close: () => void
+function TicketForm({ ticket, busy, submit, close }: {
+  ticket?: Ticket; busy: boolean; submit: (body: UpdateTicket) => Promise<Ticket | void>; close: () => void
 }) {
   const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<FormValues>({
     defaultValues: {
@@ -102,6 +118,7 @@ function TicketForm({ ticket, submit, close }: {
       priority: ticket?.priority ?? 'medium', status: ticket?.status ?? 'open',
     },
   })
+  const saving = isSubmitting || busy
 
   async function onSubmit(values: FormValues) {
     const parsed = schema.safeParse(values)
@@ -136,8 +153,8 @@ function TicketForm({ ticket, submit, close }: {
       {statusValues.map((value) => <option value={value} key={value}>{statuses[value]}</option>)}</select>
       {errors.status && <span id="status-error" role="alert" className="field-error">{errors.status.message}</span>}</label>}
     {errors.root?.message && <ErrorState message={errors.root.message} />}
-    <div className="dialog-actions"><button type="button" className="button secondary" disabled={isSubmitting} onClick={close}>Cancel</button>
-      <button className="button primary" disabled={isSubmitting}>{isSubmitting ? 'Saving…' : ticket ? 'Save changes' : 'Create ticket'}</button></div>
+    <div className="dialog-actions"><button type="button" className="button secondary" disabled={saving} onClick={close}>Cancel</button>
+      <button className="button primary" disabled={saving}>{saving ? 'Saving…' : ticket ? 'Save changes' : 'Create ticket'}</button></div>
   </form>
 }
 

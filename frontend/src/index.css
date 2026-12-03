@@ -20,7 +20,8 @@
 body { margin: 0; min-width: 320px; }
 button:not(:disabled) { cursor: pointer; }
 button:disabled { cursor: default; opacity: .55; }
-:focus-visible { outline: 3px solid #818cf8; outline-offset: 3px; }
+:focus-visible { outline: 3px solid #6366f1; outline-offset: 3px; }
+.sidebar :focus-visible { outline-color: #a5b4fc; }
 .skip-link { position: fixed; z-index: 2; top: 8px; left: 8px; transform: translateY(-150%); padding: 12px; background: white; }
 .skip-link:focus { transform: none; }
 .app-shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; }
