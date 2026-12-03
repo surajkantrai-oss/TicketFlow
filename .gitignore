@@ -1,0 +1,23 @@
+# .NET
+**/bin/
+**/obj/
+*.user
+
+# Node
+frontend/node_modules/
+frontend/dist/
+frontend/*.tsbuildinfo
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+**/appsettings.*.local.json
+
+# Editors and operating systems
+.DS_Store
+.idea/
+.vscode/
+
+# Assessment source material
+*.pdf

@@ -1,0 +1,16 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    platform: linux/amd64
+    profiles: ["local-sql"]
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?set MSSQL_SA_PASSWORD in an untracked .env file}
+    ports:
+      - "1433:1433"
+    volumes:
+      - ticketflow-sql-data:/var/opt/mssql
+
+volumes:
+  ticketflow-sql-data:
