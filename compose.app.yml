@@ -1,0 +1,30 @@
+services:
+  api:
+    profiles: ["app"]
+    build:
+      context: ./backend/src/TicketTracker.Api
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${TICKETFLOW_ENVIRONMENT:-Production}
+      ConnectionStrings__TicketTracker: ${TICKETFLOW_CONNECTION_STRING:?set TICKETFLOW_CONNECTION_STRING in an untracked environment file}
+    healthcheck:
+      test: ["CMD", "dotnet", "TicketTracker.Api.dll", "--healthcheck"]
+      interval: 10s
+      timeout: 5s
+      start_period: 20s
+      retries: 5
+
+  frontend:
+    profiles: ["app"]
+    build:
+      context: ./frontend
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${TICKETFLOW_WEB_PORT:-8095}:80"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/healthz"]
+      interval: 10s
+      timeout: 5s
+      start_period: 10s
+      retries: 5
