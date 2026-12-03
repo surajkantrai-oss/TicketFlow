@@ -76,7 +76,7 @@ npm test --prefix frontend
 TICKETFLOW_LIVE=1 npm test --prefix frontend
 ```
 
-The live suite also needs the running API and SQL Server. It creates uniquely named verification tickets and deletes them in teardown. Browser artifacts are ignored by Git.
+The default browser suite covers intercepted responses, accessibility interactions and failure recovery. The live suite also needs the running API and SQL Server. It creates uniquely named verification tickets and deletes them in teardown. Browser artifacts are ignored by Git. Run the SQL query evidence test with `--filter FullyQualifiedName~TicketQueryEvidenceTests --logger 'console;verbosity=detailed'` appended to the backend test command.
 
 ## Architecture and engineering choices
 

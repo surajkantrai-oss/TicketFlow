@@ -16,3 +16,6 @@
 14. Health reports process liveness. Migration checks and SQL-backed endpoint tests verify database connectivity separately.
 15. The application shows dates in the browser's local time zone. API timestamps retain their UTC offset.
 16. Navigation and filter state are session-local. Create always starts at open status, as defined by the server.
+17. Unknown request properties are ignored. DTOs exclude invariant fields and the server controls ID and timestamps.
+18. PUT uses last-write-wins reconciliation. The UI prevents duplicate writes within the same dialog. A timeout can leave the outcome of a write uncertain.
+19. Browser verification uses Chromium with emulated viewport widths and synthetic content for security and layout evidence.

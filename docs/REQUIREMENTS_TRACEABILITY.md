@@ -1,6 +1,6 @@
 # Requirements Traceability
 
-Status reflects the Phase 2 handoff. Implemented requirements have been verified locally. Prepared requirements have foundations in place. Planned requirements belong to later phases.
+Status reflects the Phase 3 QA handoff. All mandatory application requirements were reverified. The [QA matrix](QA_TEST_MATRIX.md) records the evidence. Assessment writing is scheduled for Phase 4.
 
 | ID | Requirement | Page | Class | Phase | Acceptance criteria | Status |
 |---|---|---:|---|---:|---|---|
@@ -32,10 +32,10 @@ Status reflects the Phase 2 handoff. Implemented requirements have been verified
 | P1-OPT-04 | Live Azure deployment | 3 | Optional | Later | URL works | Deferred; no paid provisioning authorized |
 | P1-SUB-01 | Meaningful Git history | 3 | Mandatory | 0-3 | Focused non-empty commits | Implemented and verified |
 | P1-SUB-02 | README covers setup, choices, assumptions, improvements | 3 | Mandatory | 0 | Sections are present and accurate | Implemented |
-| P2-01 | Review both C# and SQL samples comprehensively | 3-5 | Mandatory | 3 | `REVIEW.md` covers all issue categories | Planned |
-| P2-02 | Rank issues by severity and explain impact | 3 | Mandatory | 3 | Each finding has severity and rationale | Planned |
-| P2-03 | Rewrite C# sample | 3-5 | Mandatory | 3 | Secure async DI-based version supplied | Planned |
-| P2-04 | Rewrite SQL query and recommend indexes | 5 | Mandatory | 3 | Sargable, null-safe query and index rationale | Planned |
-| BONUS-01 | 8-10 line LLM design covering prompt, failures, cost, latency, privacy | 5 | Optional | 3 | Concise design addresses every topic | Planned |
-| SUB-01 | Submit repository link and optional live URL | 5 | Mandatory | 3 | Final submission contains valid links | Planned; no push authorized |
+| P2-01 | Review both C# and SQL samples comprehensively | 3-5 | Mandatory | 4 | `REVIEW.md` covers all issue categories | Planned |
+| P2-02 | Rank issues by severity and explain impact | 3 | Mandatory | 4 | Each finding has severity and rationale | Planned |
+| P2-03 | Rewrite C# sample | 3-5 | Mandatory | 4 | Secure async DI-based version supplied | Planned |
+| P2-04 | Rewrite SQL query and recommend indexes | 5 | Mandatory | 4 | Sargable, null-safe query and index rationale | Planned |
+| BONUS-01 | 8-10 line LLM design covering prompt, failures, cost, latency, privacy | 5 | Optional | 4 | Concise design addresses every topic | Planned |
+| SUB-01 | Submit repository link and optional live URL | 5 | Mandatory | 4 | Final submission contains valid links | Planned; no push authorized |
 | SUB-02 | Be ready to explain solution and decisions | 1,6 | Mandatory | All | Architecture and code explain the implementation | Documented |

@@ -29,7 +29,7 @@ The ticket controller handles HTTP binding and delegates SQL work to a scoped se
 
 ## Frontend
 
-TanStack Query owns remote ticket and summary state. React state owns navigation, filters and dialog visibility. React Hook Form and Zod validate inputs before API submission. Native dialogs provide modal keyboard behavior. The dashboard uses CSS bars and labelled values to present server aggregates. See [frontend implementation](FRONTEND_IMPLEMENTATION.md).
+TanStack Query owns remote ticket and summary state. React state owns navigation, filters and dialog visibility. React Hook Form and Zod validate inputs before API submission. Zod also verifies successful response shapes at runtime. The dialog guards against duplicate in-flight writes before React updates the visual disabled state. Native dialogs provide modal keyboard behavior. The dashboard uses CSS bars and labelled values to present server aggregates. See [frontend implementation](FRONTEND_IMPLEMENTATION.md).
 
 ## Deployment shape
 
