@@ -12,6 +12,8 @@ Copy `.env.example` to the ignored `.env`. Replace both placeholder passwords fo
 
 For external SQL Server or Azure SQL, leave the `local-sql` profile off and set `TICKETFLOW_CONNECTION_STRING` to a reachable external connection. Use certificate validation, an existing database and a dedicated principal. The migration principal needs schema change permissions. The runtime principal can use narrower data access permissions by supplying the runtime connection after migration. The API receives explicit `ConnectionStrings__TicketTracker` configuration at runtime. Compose reads its own environment for substitution. ASP.NET Core does not read the project's `.env` directly.
 
+The API receives JWT issuer, audience, expiration and signing key at runtime. Generate and export the key before starting the HTTP service. The frontend forwards the Authorization header and serves the same-origin SPA. Reviewer credentials are passed only to the one-off provisioning command. [Authentication setup](AUTHENTICATION.md)
+
 The app Dockerfiles pin multi-architecture base-image digests and use locked dependency installs. Review and rebuild the pins when applying base-image security updates.
 
 Use `config --quiet` to validate a populated Compose configuration. Rendering the full configuration or inspecting container environments can expose the configured connection string. Keep those outputs private.

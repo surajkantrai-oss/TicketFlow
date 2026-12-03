@@ -31,6 +31,12 @@ The ticket controller handles HTTP binding and delegates SQL work to a scoped se
 
 TanStack Query owns remote ticket and summary state. React state owns navigation, filters and dialog visibility. React Hook Form and Zod validate inputs before API submission. Zod also verifies successful response shapes at runtime. The dialog guards against duplicate in-flight writes before React updates the visual disabled state. Native dialogs provide modal keyboard behavior. The dashboard uses CSS bars and labelled values to present server aggregates. See [frontend implementation](FRONTEND_IMPLEMENTATION.md).
 
+## Authentication and authorization
+
+The auth controller verifies credentials against SQL Server using the framework password hasher. The JWT bearer middleware authenticates requests, checks the active account in SQL and runs before endpoint authorization. Ticket mutations declare authorization explicitly. Ticket reads and process liveness are public for the synthetic assessment. All signed-in users access the same support workspace.
+
+React keeps its session in an in-memory provider. The shared API client supplies a bearer header on protected calls and rejects redirects. Logout, expiry and matching-session 401 responses clear authentication state and close editors. [Authentication setup](AUTHENTICATION.md)
+
 ## Deployment shape
 
 The API and SPA can be deployed independently with Azure SQL or a reachable x86-64 SQL Server. The local Compose service pins `linux/amd64` and publishes SQL Server on loopback. Use emulation for local development only. Microsoft supports SQL Server containers on Linux x86-64 hosts and excludes emulation from its support policy. [Microsoft installation guidance](https://learn.microsoft.com/en-us/sql/linux/install-upgrade/setup?view=sql-server-ver16)

@@ -1,6 +1,8 @@
 # Known limitations
 
-- TicketFlow is an unauthenticated local assessment application. Any client that reaches the API can modify tickets. Keep it off unrestricted public networks.
+- Guests can read synthetic tickets. Confidential workspaces need read authorization and a supported HTTPS deployment.
+- JWTs are memory-only in the browser. Refresh signs the user out. The server supports no refresh tokens or token revocation list. Deactivating or deleting an account blocks its authenticated requests.
+- Account provisioning is operator-only. MFA, public registration, password recovery and verification are outside this assessment. The loopback reverse proxy shares one backend rate-limit bucket.
 - PUT uses last-write-wins behavior. The quick status control reads current details first, with a remaining race between read and write. The client-side guard limits duplicates within one dialog. A write that times out may still commit.
 - Count and page use separate SQL requests and may reflect different instants during concurrent changes. Contains search and offset pagination target small assessment datasets.
 - The API accepts null, empty and multiline descriptions. The browser sends a blank description as null. There is no independent description limit beyond the HTTP request limit.

@@ -1,6 +1,6 @@
 # Security review
 
-TicketFlow is an unauthenticated local assessment application. Anyone who can reach the API can create, edit and delete tickets. Keep it on loopback. Public access requires a separate decision covering authentication, authorization, TLS, origin policy, logging, and deployment.
+TicketFlow requires a valid signed token for ticket mutations and permits guest reads of synthetic data on loopback. A deployment handling confidential data must restrict reads, require TLS and establish appropriate rate limits, logging and incident procedures.
 
 | ID | Severity | Reproduction and root cause | Resolution and evidence | Remaining risk |
 |---|---|---|---|---|
@@ -18,3 +18,11 @@ TicketFlow is an unauthenticated local assessment application. Anyone who can re
 - **Network.** Docker inspection found SQL on loopback only. Development Swagger/OpenAPI returned 200 and the intended Vite origin received CORS permission. The old origin received no permission. On a separate loopback Production-mode host, Swagger/OpenAPI returned 404 and development CORS headers were absent.
 - **Secrets.** Git ignores local environment files. The configured SQL password was scanned in memory against tracked history, staged patches and built assets. Frontend requests target HTTP API routes and never use the SQL connection. Vite environment values exposed through `VITE_` are public configuration.
 - **Dependencies.** `npm audit --prefix frontend --json` reported zero findings. `dotnet list backend/TicketTracker.sln package --vulnerable --include-transitive` reported no direct or transitive advisories for either project from NuGet.org. These checks reflect the queried feeds at audit time. No upgrade was needed.
+
+## Phase 5A authentication review
+
+- SQL integrates framework-created salted hashes and enforces normalized email uniqueness. The login API returns the same invalid-credentials response for incorrect, inactive and unknown accounts.
+- HS256 issuer, audience, signing key, lifetime and claims are checked before endpoint authorization. The active account is checked on each authenticated request. Public health and reads remain available.
+- Login throttling uses the immediate connection peer and ignores spoofable forwarding headers. Multiple users behind the local proxy share the same limit.
+- The browser keeps its token in memory. Logout clears local state. An already issued JWT remains usable until expiry unless the active-account check rejects it. Token signing provides integrity and authenticity.
+- Migration, secret checks, browser and Docker verification are recorded in the [authentication test evidence](AUTHENTICATION_TEST_EVIDENCE.md).

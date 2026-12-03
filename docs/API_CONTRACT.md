@@ -6,15 +6,21 @@ Base content type is `application/json`; JSON properties and enum values use sna
 
 | Method | Route | Request | Success | Errors |
 |---|---|---|---|---|
-| POST | `/api/tickets` | `CreateTicketRequest` | 201 + `TicketResponse`, Location header | 400 validation |
+| POST | `/api/tickets` | `CreateTicketRequest` | 201 + `TicketResponse`, Location header | 400 validation; 401 bearer authentication required |
 | GET | `/api/tickets` | Query parameters | 200 + `PagedResponse<TicketResponse>` | 400 invalid query |
 | GET | `/api/tickets/{id}` | UUID path | 200 + `TicketResponse` | 400 malformed UUID; 404 missing |
-| PUT | `/api/tickets/{id}` | `UpdateTicketRequest` | 200 + `TicketResponse` | 400 validation; 404 missing |
-| DELETE | `/api/tickets/{id}` | UUID path | 204 | 400 malformed UUID; 404 missing |
+| PUT | `/api/tickets/{id}` | `UpdateTicketRequest` | 200 + `TicketResponse` | 400 validation; 401 bearer authentication required; 404 missing |
+| DELETE | `/api/tickets/{id}` | UUID path | 204 | 400 malformed UUID; 401 bearer authentication required; 404 missing |
 | GET | `/api/tickets/summary` | None | 200 + `TicketSummaryResponse` | 500 unexpected |
 | GET | `/health` | None | 200 health payload | 503 only when deeper readiness is added |
+| POST | `/api/auth/login` | `LoginRequest` | 200 + `LoginResponse` | 400 validation; 401 invalid credentials; 429 rate limit |
+| GET | `/api/auth/me` | Bearer header | 200 + `CurrentUserResponse` | 401 bearer authentication required |
 
 ## DTOs
+
+`LoginRequest` accepts `email` and `password`. `LoginResponse` returns `access_token`, `token_type`, UTC `expires_at` and `user`. The profile DTO fields are UUID `id`, `email` and `display_name`. Authentication responses use `Cache-Control: no-store`.
+
+Supply `Authorization: Bearer <access_token>` for mutations and current-user requests. Authentication challenges include `WWW-Authenticate: Bearer`. Shared-workspace access has no roles. HTTP 403 would apply to a signed-in user denied by an additional authorization policy. [Authentication setup](AUTHENTICATION.md)
 
 `CreateTicketRequest`: `title` (required, nonblank string of at most 120 characters), optional `description`, optional `priority` (default medium). The API trims the title before storage and creates tickets in open status.
 

@@ -41,3 +41,17 @@ String enums make SQL diagnostics and API values readable. Check constraints def
 ## Migrations and connectivity
 
 The initial migration creates the table, constraints and indexes. Apply it explicitly using EF tooling. The API never applies migrations on startup.
+
+## Users table
+
+| Field | SQL Server type | Null | Decision |
+|---|---|---|---|
+| `Id` | `uniqueidentifier` | No | Application-generated UUID v7 and JWT subject. |
+| `Email` | `nvarchar(254)` | No | Trimmed email used in the profile DTO. |
+| `NormalizedEmail` | `nvarchar(254)` | No | Invariant uppercase with binary collation and a unique index. |
+| `PasswordHash` | `varchar(512)` | No | Framework-managed salted hash. Binary collation supports exact compare-and-update on rehash. |
+| `DisplayName` | `nvarchar(100)` | No | Trimmed name shown in the workspace. |
+| `IsActive` | `bit` | No | Active accounts may receive and use tokens. |
+| `CreatedAt`, `UpdatedAt` | `datetimeoffset(7)` | No | UTC instants. |
+
+`20261203180739_AddUsersForAuthentication` adds the Users schema and its unique index. The accepted Tickets migration remains in the history. Provisioning checks normalized email and handles a concurrent duplicate through the unique constraint. Users share one workspace. [Provisioning](AUTHENTICATION.md#create-the-reviewer-account)

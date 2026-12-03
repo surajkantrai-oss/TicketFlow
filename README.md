@@ -4,7 +4,7 @@ TicketFlow is a support ticket tracker built with React and strict TypeScript, A
 
 ## Quick Start
 
-Install Docker Engine and Docker Compose v2 or Docker Desktop. Copy `.env.example` to the ignored `.env` and replace the SQL password placeholders. Use the same password for the local SQL service and the app connection. If you already use this repository's SQL container, use its existing password. Port 8095 is the default UI port and can be changed with `TICKETFLOW_WEB_PORT`.
+Install Docker Engine and Docker Compose v2 or Docker Desktop. Copy `.env.example` to the ignored `.env` and replace the SQL password placeholders. Use the same password for the local SQL service and the app connection. If you already use this repository's SQL container, use its existing password. Generate and export a local signing key as shown in the [authentication setup](docs/AUTHENTICATION.md#configure-the-signing-key). Port 8095 is the default UI port and can be changed with `TICKETFLOW_WEB_PORT`.
 
 ```sh
 docker compose --profile local-sql up -d --no-recreate sqlserver
@@ -13,7 +13,7 @@ docker compose -f compose.yml -f compose.app.yml --profile app run --rm --no-dep
 docker compose -f compose.yml -f compose.app.yml --profile app up -d --no-build --wait
 ```
 
-Open [TicketFlow](http://127.0.0.1:8095). Check SQL-backed connectivity at [ticket summary](http://127.0.0.1:8095/api/tickets/summary). The default container runs in Production mode. For Swagger on loopback, set `TICKETFLOW_ENVIRONMENT=Development` in `.env`, rerun the last command, and open [Swagger](http://127.0.0.1:8095/swagger/index.html) or [OpenAPI](http://127.0.0.1:8095/openapi/v1.json).
+Open [TicketFlow](http://127.0.0.1:8095). Guest reads work immediately. Create a reviewer account explicitly to enable write access. [Reviewer account setup](docs/AUTHENTICATION.md#create-the-reviewer-account) Check SQL-backed connectivity at [ticket summary](http://127.0.0.1:8095/api/tickets/summary). The default container runs in Production mode. For Swagger on loopback, set `TICKETFLOW_ENVIRONMENT=Development` in `.env`, rerun the last command, and open [Swagger](http://127.0.0.1:8095/swagger/index.html) or [OpenAPI](http://127.0.0.1:8095/openapi/v1.json).
 
 If startup fails, inspect the migration output and run `docker compose -f compose.yml -f compose.app.yml --profile app ps`. For external SQL, skip the first command and configure a reachable `TICKETFLOW_CONNECTION_STRING` with certificate validation. For platform, storage and troubleshooting details, see [Docker setup](docs/DOCKER_SETUP.md).
 
@@ -25,7 +25,7 @@ docker compose -f compose.yml -f compose.app.yml --profile app stop frontend api
 
 ## Native development
 
-Install the .NET 10 SDK and Node.js 24. Start the local SQL service as above. The launcher reads the ignored `.env` and supplies the host SQL connection.
+Install the .NET 10 SDK and Node.js 24. Start the local SQL service as above. Export the same server-side JWT settings used for Compose. The launcher reads the ignored `.env` and supplies the host SQL connection.
 
 ```sh
 dotnet tool restore
@@ -47,12 +47,14 @@ npm run build --prefix frontend
 npm test --prefix frontend
 ```
 
-Playwright uses local Chrome by default. For the live suite, keep the native API running against a disposable database, stop the local Vite process and run `TICKETFLOW_LIVE=1 npm test --prefix frontend`. For the Compose alternative, set `TICKETFLOW_BROWSER_URL=http://127.0.0.1:8095` as well. Backend SQL fixtures create and remove their own temporary databases. See [CI/CD](docs/CI_CD.md) for equivalent commands and hosted workflow status.
+Playwright uses local Chrome by default. For the live suite, run the native API against a disposable migrated database and provision a temporary account. Export its credentials as `TICKETFLOW_E2E_EMAIL` and `TICKETFLOW_E2E_PASSWORD`. Stop the local Vite process and run `TICKETFLOW_LIVE=1 npm test --prefix frontend`. For the Compose alternative, set `TICKETFLOW_BROWSER_URL=http://127.0.0.1:8095` as well. Backend SQL fixtures create and remove their own temporary databases. See [CI/CD](docs/CI_CD.md) for equivalent commands and hosted workflow status.
 
 ## Design, scope and assessment answers
 
 One API owns ticket workflows and uses EF Core directly. Public DTOs isolate persistence fields. SQL Server performs pagination and aggregation. TanStack Query handles server state and runtime schemas verify HTTP responses. [.NET 10 and architecture decisions](docs/ARCHITECTURE.md) · [API contract](docs/API_CONTRACT.md) · [Assumptions](docs/ASSUMPTIONS.md)
 
-TicketFlow is unauthenticated and intended for local evaluation. Do not expose it on unrestricted networks. SQL Server Developer Edition under x64 emulation is a local workaround. Production planning also needs TLS, authorization, secret management and operational safeguards. Improvements include concurrency tokens, a database readiness endpoint and broader accessibility verification. [Deployment guide](docs/DEPLOYMENT_GUIDE.md) · [Known limitations](docs/KNOWN_LIMITATIONS.md)
+TicketFlow requires sign-in for ticket writes. Guest reads are intended for synthetic local data. Restrict access to confidential tickets and require TLS before deployment. SQL Server Developer Edition under x64 emulation is a local workaround. Production planning also needs secret management and operational safeguards. Improvements include concurrency tokens, a database readiness endpoint and broader accessibility verification. [Deployment guide](docs/DEPLOYMENT_GUIDE.md) · [Known limitations](docs/KNOWN_LIMITATIONS.md)
 
 [Part 2 C# and SQL reviews](REVIEW.md) · [AI design bonus](BONUS.md)
+
+[Authentication setup](docs/AUTHENTICATION.md) · [Authentication test evidence](docs/AUTHENTICATION_TEST_EVIDENCE.md)
