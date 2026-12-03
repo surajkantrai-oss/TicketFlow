@@ -12,37 +12,30 @@ builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = 
     context.ProblemDetails.Extensions.TryAdd("traceId", context.HttpContext.TraceIdentifier);
 });
 builder.Services.AddScoped<TicketService>();
-builder.Services.AddControllers().AddJsonOptions(options =>
-{
-    options.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower;
-    options.JsonSerializerOptions.Converters.Add(
-        new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower, allowIntegerValues: false));
-});
+builder.Services.AddControllers().AddJsonOptions(options => ConfigureJson(options.JsonSerializerOptions));
+builder.Services.ConfigureHttpJsonOptions(options => ConfigureJson(options.SerializerOptions));
 builder.Services.AddOpenApi();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-var connectionString = builder.Configuration.GetConnectionString("TicketTracker");
-if (string.IsNullOrWhiteSpace(connectionString))
+if (string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("TicketTracker"))
+    && !builder.Environment.IsDevelopment() && !builder.Environment.IsEnvironment("Testing"))
 {
-    if (!builder.Environment.IsDevelopment() && !builder.Environment.IsEnvironment("Testing"))
-    {
-        throw new InvalidOperationException(
-            "ConnectionStrings:TicketTracker must be configured outside Development and Testing.");
-    }
+    throw new InvalidOperationException(
+        "ConnectionStrings:TicketTracker must be configured outside Development and Testing.");
+}
 
-    builder.Services.AddDbContext<TicketTrackerDbContext>();
-}
-else
+builder.Services.AddDbContext<TicketTrackerDbContext>((services, options) =>
 {
-    builder.Services.AddDbContext<TicketTrackerDbContext>(options =>
-        options.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure()));
-}
+    var connectionString = services.GetRequiredService<IConfiguration>().GetConnectionString("TicketTracker");
+    if (!string.IsNullOrWhiteSpace(connectionString))
+        options.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure());
+});
 
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("DevelopmentFrontend", policy => policy
-        .WithOrigins("http://localhost:5174", "http://localhost:4174")
+        .WithOrigins("http://127.0.0.1:5182", "http://127.0.0.1:4182")
         .AllowAnyHeader()
         .AllowAnyMethod());
 });
@@ -74,5 +67,11 @@ app.MapGet("/health", () => Results.Ok(new
 })).WithName("HealthCheck").WithTags("Health");
 
 app.Run();
+
+static void ConfigureJson(JsonSerializerOptions options)
+{
+    options.PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower;
+    options.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower, allowIntegerValues: false));
+}
 
 public partial class Program;
