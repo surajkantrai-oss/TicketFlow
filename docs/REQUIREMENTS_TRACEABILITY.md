@@ -1,6 +1,6 @@
 # Requirements Traceability
 
-Status reflects the Phase 4 handoff. The [QA matrix](QA_TEST_MATRIX.md) records application evidence. Part 2 and the bonus are in the repository root.
+Status reflects the Phase 5 handoff. The [QA matrix](QA_TEST_MATRIX.md) records application evidence. Part 2 and the bonus are in the repository root. See [Docker setup](DOCKER_SETUP.md) and [CI/CD](CI_CD.md) for packaging and verification.
 
 | ID | Requirement | Page | Class | Phase | Acceptance criteria | Status |
 |---|---|---:|---|---:|---|---|
@@ -26,9 +26,9 @@ Status reflects the Phase 4 handoff. The [QA matrix](QA_TEST_MATRIX.md) records 
 | P1-FE-05 | Summary panel or chart | 3 | Mandatory | 2 | Uses summary endpoint | Implemented and verified |
 | P1-FE-06 | Desktop and mobile layouts | 3 | Mandatory | 2 | Responsive checks pass | Implemented and verified |
 | P1-FE-07 | Typed API models; no `any` | 3 | Mandatory | 0-2 | Strict typecheck passes with typed contracts | Implemented and verified |
-| P1-OPT-01 | Docker or Compose setup | 3 | Optional | 0 | Compose config validates and SQL starts where supported | Implemented and verified |
+| P1-OPT-01 | Docker or Compose setup | 3 | Optional | 0, 5 | Compose configuration, app packaging and SQL-backed workflow | Implemented and verified locally |
 | P1-OPT-02 | Simple authentication | 3 | Optional | Later | Authorized edits only | Deferred |
-| P1-OPT-03 | CI pipeline | 3 | Optional | 0 | GitHub Actions file builds and tests | Implemented locally; remote run not executed |
+| P1-OPT-03 | CI pipeline | 3 | Optional | 0, 5 | GitHub Actions file builds and tests with SQL and Chromium | Implemented; local equivalent passed; hosted run pending |
 | P1-OPT-04 | Live Azure deployment | 3 | Optional | Later | URL works | Deferred; no paid provisioning authorized |
 | P1-SUB-01 | Meaningful Git history | 3 | Mandatory | 0-3 | Focused non-empty commits | Implemented and verified |
 | P1-SUB-02 | README covers setup, choices, assumptions, improvements | 3 | Mandatory | 0 | Sections are present and accurate | Implemented |

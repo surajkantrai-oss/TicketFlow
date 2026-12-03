@@ -1,101 +1,58 @@
 # TicketFlow
 
-TicketFlow is a private support ticket tracker for the Acquarius Capstorm Senior Full Stack Engineer assessment. The React dashboard and ticket workspace use the ASP.NET Core API and SQL Server.
+TicketFlow is a support ticket tracker built with React and strict TypeScript, ASP.NET Core .NET 10, EF Core and SQL Server. The app supports searching, filtering, pagination, summary counts and ticket management.
 
-## Stack and rationale
+## Quick Start
 
-- .NET 10 LTS, ASP.NET Core Web API, EF Core 10 SQL Server, xUnit
-- React 19, strict TypeScript, Vite, Tailwind CSS
-- TanStack Query, React Hook Form, Zod, Lucide React, Recharts
-- Docker Compose (optional local emulation) and GitHub Actions
+Install Docker Engine and Docker Compose v2 or Docker Desktop. Copy `.env.example` to the ignored `.env` and replace the SQL password placeholders. Use the same password for the local SQL service and the app connection. If you already use this repository's SQL container, use its existing password. Port 8095 is the default UI port and can be changed with `TICKETFLOW_WEB_PORT`.
 
-.NET 10 is selected because the assessment permits .NET 8 or later and .NET 10 is the current LTS for this December 2026 build, with more remaining support life. Package versions are stable and dependency lock files are committed.
-
-## Repository layout
-
-```text
-backend/                 ASP.NET Core solution, API and xUnit tests
-frontend/                React/TypeScript Vite application
-docs/                    Requirements, design, audit and roadmap
-.github/workflows/       CI definition
-compose.yml              Opt-in amd64 SQL Server development profile
+```sh
+docker compose --profile local-sql up -d --no-recreate sqlserver
+docker compose -f compose.yml -f compose.app.yml --profile app build
+docker compose -f compose.yml -f compose.app.yml --profile app run --rm --no-deps api --migrate
+docker compose -f compose.yml -f compose.app.yml --profile app up -d --no-build --wait
 ```
 
-## Prerequisites
+Open [TicketFlow](http://127.0.0.1:8095). Check SQL-backed connectivity at [ticket summary](http://127.0.0.1:8095/api/tickets/summary). The default container runs in Production mode. For Swagger on loopback, set `TICKETFLOW_ENVIRONMENT=Development` in `.env`, rerun the last command, and open [Swagger](http://127.0.0.1:8095/swagger/index.html) or [OpenAPI](http://127.0.0.1:8095/openapi/v1.json).
 
-- .NET 10 SDK
-- Node.js 20+ and npm
-- SQL Server/Azure SQL for persistence work (not needed for Phase 0 liveness)
-- Docker Desktop only if choosing the optional emulated local SQL profile
+If startup fails, inspect the migration output and run `docker compose -f compose.yml -f compose.app.yml --profile app ps`. For external SQL, skip the first command and configure a reachable `TICKETFLOW_CONNECTION_STRING` with certificate validation. For platform, storage and troubleshooting details, see [Docker setup](docs/DOCKER_SETUP.md).
 
-The audit machine uses a workspace-local SDK. In this parent workspace:
+Stop the app while keeping the database available:
 
-```bash
+```sh
+docker compose -f compose.yml -f compose.app.yml --profile app stop frontend api
 ```
 
-## Build and run
+## Native development
 
-```bash
-dotnet restore backend/TicketTracker.sln --locked-mode
-dotnet build backend/TicketTracker.sln --configuration Release --no-restore
-npm ci --prefix frontend
-npm run build --prefix frontend
-```
+Install the .NET 10 SDK and Node.js 24. Start the local SQL service as above. The launcher reads the ignored `.env` and supplies the host SQL connection.
 
-For the local SQL Server profile, create an ignored `.env` with a strong `MSSQL_SA_PASSWORD`. Use Node 20.6 or newer. The local launcher reads the password through Node's `--env-file` option and supplies the ASP.NET Core connection string in the child process environment.
-
-```bash
-docker compose --profile local-sql up -d sqlserver
+```sh
 dotnet tool restore
+dotnet restore backend/TicketTracker.sln --locked-mode
 ASPNETCORE_ENVIRONMENT=Development node --env-file=.env scripts/with-local-sql.mjs dotnet ef database update --project backend/src/TicketTracker.Api
 node --env-file=.env scripts/with-local-sql.mjs dotnet run --project backend/src/TicketTracker.Api
 ```
 
-Then open `http://localhost:5274/health` and `http://localhost:5274/swagger`. Run the frontend with `npm run dev --prefix frontend` and open `http://127.0.0.1:5182`. Vite proxies relative API requests to the loopback backend. Production hosting can proxy the same paths or supply a public API URL through `VITE_API_BASE_URL`.
-
-## SQL Server configuration
-
-For Azure SQL or an approved remote SQL Server, inject `ConnectionStrings__TicketTracker` through the environment or use the API project's .NET user secrets in Development. Use a dedicated TicketFlow database and certificate validation for remote connections. ASP.NET Core does not load `.env` itself.
-
-The Compose service publishes SQL only on `127.0.0.1:1433` and persists data in a named volume. The amd64 image on Apple Silicon is a local development option. Microsoft does not support SQL Server containers running under emulation. [Microsoft SQL Server installation guidance](https://learn.microsoft.com/en-us/sql/linux/install-upgrade/setup?view=sql-server-ver16)
+In another terminal, run `npm ci --prefix frontend` and `npm run dev --prefix frontend`. Open [the UI](http://127.0.0.1:5182) or [native Swagger](http://localhost:5274/swagger). For external SQL, provide `ConnectionStrings__TicketTracker` directly through runtime configuration or .NET user secrets.
 
 ## Tests
 
-```bash
-node --env-file=.env scripts/with-local-sql.mjs dotnet test backend/TicketTracker.sln -c Release --no-build
-```
-
-The SQL fixture creates and migrates a fresh `TicketFlow_Test_<uuid>` database and removes that database at teardown. For a remote test server, use `TICKETFLOW_TEST_SQL` with credentials allowed to create and drop the fixture's database. Running tests without that setting skips the SQL cases and runs the unit and liveness tests.
-
-Run frontend browser tests with a local Google Chrome installation. Stop the TicketFlow Vite process first so Playwright can start its own server on port 5182.
-
-```bash
+```sh
+dotnet build backend/TicketTracker.sln -c Release --no-restore
+TICKETFLOW_REQUIRE_SQL_TESTS=1 node --env-file=.env scripts/with-local-sql.mjs dotnet test backend/TicketTracker.sln -c Release --no-build
 npm run typecheck --prefix frontend
 npm run lint --prefix frontend
+npm run build --prefix frontend
 npm test --prefix frontend
-TICKETFLOW_LIVE=1 npm test --prefix frontend
 ```
 
-The default browser suite covers intercepted responses, accessibility interactions and failure recovery. The live suite also needs the running API and SQL Server. It creates uniquely named verification tickets and deletes them in teardown. Browser artifacts are ignored by Git. Run the SQL query evidence test with `--filter FullyQualifiedName~TicketQueryEvidenceTests --logger 'console;verbosity=detailed'` appended to the backend test command.
+Playwright uses local Chrome by default. For the live suite, keep the native API running against a disposable database, stop the local Vite process and run `TICKETFLOW_LIVE=1 npm test --prefix frontend`. For the Compose alternative, set `TICKETFLOW_BROWSER_URL=http://127.0.0.1:8095` as well. Backend SQL fixtures create and remove their own temporary databases. See [CI/CD](docs/CI_CD.md) for equivalent commands and hosted workflow status.
 
-## Architecture and engineering choices
+## Design, scope and assessment answers
 
-The modular monolith keeps HTTP actions in the controller and EF Core queries in the ticket service. DTOs define the public contracts. JSON uses snake_case and string enums. Errors use ProblemDetails, async database work propagates cancellation, and summaries use SQL aggregation.
+One API owns ticket workflows and uses EF Core directly. Public DTOs isolate persistence fields. SQL Server performs pagination and aggregation. TanStack Query handles server state and runtime schemas verify HTTP responses. [.NET 10 and architecture decisions](docs/ARCHITECTURE.md) · [API contract](docs/API_CONTRACT.md) · [Assumptions](docs/ASSUMPTIONS.md)
 
-See [Architecture](docs/ARCHITECTURE.md), [Database design](docs/DATABASE_DESIGN.md), [API contract](docs/API_CONTRACT.md), and [traceability](docs/REQUIREMENTS_TRACEABILITY.md).
+TicketFlow is unauthenticated and intended for local evaluation. Do not expose it on unrestricted networks. SQL Server Developer Edition under x64 emulation is a local workaround. Production planning also needs TLS, authorization, secret management and operational safeguards. Improvements include concurrency tokens, a database readiness endpoint and broader accessibility verification. [Deployment guide](docs/DEPLOYMENT_GUIDE.md) · [Known limitations](docs/KNOWN_LIMITATIONS.md)
 
-## Assumptions and limitations
-
-Defaults are `open` and `medium`; timestamps are UTC; PUT replaces editable fields; deletion is permanent; title search is substring matching; pages default to 20 and cap at 100. The complete list is in [Assumptions](docs/ASSUMPTIONS.md).
-
-
-## Assessment answers
-
-
-## Improvements with more time
-
-After mandatory behavior: concurrency with `rowversion`, database readiness health checks, accessibility/component tests, authentication, production observability, rate limiting, full-text search if measured need exists, and an approved Azure deployment.
-
-## Privacy and repository policy
-
-The assessment PDF is excluded. Secrets and local environment files are excluded. This is a standalone local Git repository; nothing has been pushed, published or provisioned.
+[Part 2 C# and SQL reviews](REVIEW.md) · [AI design bonus](BONUS.md)
