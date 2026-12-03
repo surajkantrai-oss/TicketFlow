@@ -136,7 +136,8 @@ public sealed class SqlFactAttribute : FactAttribute
 {
     public SqlFactAttribute()
     {
-        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(SqlTicketFixture.ConnectionVariable)))
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(SqlTicketFixture.ConnectionVariable))
+            && Environment.GetEnvironmentVariable("TICKETFLOW_REQUIRE_SQL_TESTS") != "1")
             Skip = $"Set {SqlTicketFixture.ConnectionVariable} to run SQL Server integration tests.";
     }
 }
@@ -149,6 +150,12 @@ public sealed class SqlTicketFixture : WebApplicationFactory<Program>, IAsyncLif
     private static string? CreateIsolatedConnection()
     {
         var source = Environment.GetEnvironmentVariable(ConnectionVariable);
+        if (string.IsNullOrWhiteSpace(source)
+            && Environment.GetEnvironmentVariable("TICKETFLOW_REQUIRE_SQL_TESTS") == "1")
+        {
+            throw new InvalidOperationException($"{ConnectionVariable} is required for this test run.");
+        }
+
         return string.IsNullOrWhiteSpace(source) ? null : new SqlConnectionStringBuilder(source)
         {
             InitialCatalog = $"TicketFlow_Test_{Guid.NewGuid():N}"

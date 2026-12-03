@@ -1,34 +1,95 @@
 name: CI
 
-on:
+'on':
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
-  verify:
-    runs-on: ubuntu-latest
+  backend-and-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: 10.0.x
           cache: true
           cache-dependency-path: backend/**/packages.lock.json
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          node-version: 20
+          node-version: '24'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - name: Restore backend
-        run: dotnet restore backend/TicketTracker.sln --locked-mode
-      - name: Build backend
-        run: dotnet build backend/TicketTracker.sln --configuration Release --no-restore
-      - name: Test backend
-        run: dotnet test backend/TicketTracker.sln --configuration Release --no-build
-      - name: Install frontend
+      - run: dotnet restore backend/TicketTracker.sln --locked-mode
+      - run: dotnet build backend/TicketTracker.sln --configuration Release --no-restore
+      - run: npm ci --prefix frontend
+      - run: npx playwright install --with-deps chromium
         working-directory: frontend
-        run: npm ci
-      - name: Build frontend
+      - name: Verify SQL-backed API and browser flows
+        shell: bash
+        env:
+          TICKETFLOW_LIVE: '1'
+          TICKETFLOW_BROWSER: chromium
+          TICKETFLOW_REQUIRE_SQL_TESTS: '1'
+          ASPNETCORE_ENVIRONMENT: Production
+          ASPNETCORE_URLS: http://127.0.0.1:5274
+        run: |
+          set -euo pipefail
+          export MSSQL_SA_PASSWORD="Aa1!$(openssl rand -hex 24)"
+          printf '::add-mask::%s\n' "$MSSQL_SA_PASSWORD"
+          export ConnectionStrings__TicketTracker="Server=127.0.0.1,1433;Database=TicketFlow_CI;User ID=sa;Password=$MSSQL_SA_PASSWORD;Encrypt=True;TrustServerCertificate=True;Connect Timeout=5"
+          printf '::add-mask::%s\n' "$ConnectionStrings__TicketTracker"
+          export TICKETFLOW_TEST_SQL="$ConnectionStrings__TicketTracker"
+          trap 'if [[ -n "${api_pid:-}" ]]; then kill "$api_pid" 2>/dev/null || true; fi; docker stop ticketflow-ci-sql >/dev/null 2>&1 || true' EXIT
+
+          docker run --rm -d --name ticketflow-ci-sql \
+            -e MSSQL_SA_PASSWORD -e ACCEPT_EULA=Y -e MSSQL_PID=Developer \
+            -p 127.0.0.1:1433:1433 mcr.microsoft.com/mssql/server:2022-latest
+          api=backend/src/TicketTracker.Api/bin/Release/net10.0/TicketTracker.Api.dll
+          dotnet "$api" --migrate
+          dotnet test backend/TicketTracker.sln --configuration Release --no-build
+
+          dotnet "$api" > "$RUNNER_TEMP/ticketflow-api.log" 2>&1 &
+          api_pid=$!
+          for attempt in {1..30}; do
+            if curl -fsS --max-time 2 http://127.0.0.1:5274/health >/dev/null 2>&1; then break; fi
+            kill -0 "$api_pid"
+            sleep 1
+          done
+          curl -fsS --max-time 2 http://127.0.0.1:5274/health >/dev/null
+          npm test --prefix frontend
+      - name: Upload browser failure evidence
+        if: failure()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: ticketflow-browser-failure
+          path: frontend/test-results/
+          if-no-files-found: ignore
+          retention-days: 5
+
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
         working-directory: frontend
-        run: npm run build
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run build
