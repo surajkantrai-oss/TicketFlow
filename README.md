@@ -1,6 +1,6 @@
 # TicketFlow
 
-TicketFlow is a private support ticket tracker for the Acquarius Capstorm Senior Full Stack Engineer assessment. This repository currently contains **Phase 0 only**: architecture, contracts, environment findings, an ASP.NET Core health/OpenAPI foundation, EF Core SQL Server mapping, a React/TypeScript application shell and automated verification. Ticket CRUD is not yet implemented.
+TicketFlow is a private support ticket tracker for the Acquarius Capstorm Senior Full Stack Engineer assessment. Phase 1 provides the SQL Server-backed ticket API, migrations and tests. The React application is still the Phase 0 shell.
 
 ## Stack and rationale
 
@@ -33,41 +33,43 @@ The audit machine uses a workspace-local SDK. In this parent workspace:
 ```bash
 ```
 
-## Verify Phase 0
+## Build and run
 
 ```bash
 dotnet restore backend/TicketTracker.sln --locked-mode
 dotnet build backend/TicketTracker.sln --configuration Release --no-restore
-dotnet test backend/TicketTracker.sln --configuration Release --no-build
-
-cd frontend
-npm ci
-npm run build
+npm ci --prefix frontend
+npm run build --prefix frontend
 ```
 
-Run the API:
+For the local SQL Server profile, create an ignored `.env` with a strong `MSSQL_SA_PASSWORD`. Use Node 20.6 or newer. The local launcher reads the password through Node's `--env-file` option and supplies the ASP.NET Core connection string in the child process environment.
 
 ```bash
-dotnet run --project backend/src/TicketTracker.Api
+docker compose --profile local-sql up -d sqlserver
+dotnet tool restore
+ASPNETCORE_ENVIRONMENT=Development node --env-file=.env scripts/with-local-sql.mjs dotnet ef database update --project backend/src/TicketTracker.Api
+node --env-file=.env scripts/with-local-sql.mjs dotnet run --project backend/src/TicketTracker.Api
 ```
 
 Then open `http://localhost:5274/health` and `http://localhost:5274/swagger`. Run the frontend with `npm run dev --prefix frontend` and open `http://localhost:5174`.
 
 ## SQL Server configuration
 
-Copy `.env.example` to an untracked `.env`, replace placeholders locally, and expose `ConnectionStrings__TicketTracker` to the API process. Do not commit the populated file.
+For Azure SQL or an approved remote SQL Server, inject `ConnectionStrings__TicketTracker` through the environment or use the API project's .NET user secrets in Development. Use a dedicated TicketFlow database and certificate validation for remote connections. ASP.NET Core does not load `.env` itself.
 
-Preferred order on Apple Silicon: approved Azure SQL, approved remote x86-64 SQL Server, then local amd64 emulation for development only. To attempt the optional local profile after Docker Desktop is working:
+The Compose service publishes SQL only on `127.0.0.1:1433` and persists data in a named volume. The amd64 image on Apple Silicon is a local development option. Microsoft does not support SQL Server containers running under emulation. [Microsoft SQL Server installation guidance](https://learn.microsoft.com/en-us/sql/linux/install-upgrade/setup?view=sql-server-ver16)
+
+## Tests
 
 ```bash
-docker compose --profile local-sql up -d sqlserver
+node --env-file=.env scripts/with-local-sql.mjs dotnet test backend/TicketTracker.sln -c Release --no-build
 ```
 
-Phase 0 did **not** verify SQL Server connectivity because Docker’s daemon socket was inaccessible and no remote/Azure connection was supplied. No alternate database is used.
+The SQL fixture creates and migrates a fresh `TicketFlow_Test_<uuid>` database and removes that database at teardown. For a remote test server, use `TICKETFLOW_TEST_SQL` with credentials allowed to create and drop the fixture's database. Running tests without that setting skips the SQL cases and runs the unit and liveness tests.
 
 ## Architecture and engineering choices
 
-This is a modular monolith, not a multi-project Clean Architecture demonstration. Controllers remain HTTP-focused; small services will use EF Core directly; DTOs prevent EF entities from becoming public contracts. JSON uses snake_case strings, errors use ProblemDetails, asynchronous database work will propagate cancellation, and summaries will execute as SQL aggregation.
+The modular monolith keeps HTTP actions in the controller and EF Core queries in the ticket service. DTOs define the public contracts. JSON uses snake_case and string enums. Errors use ProblemDetails, async database work propagates cancellation, and summaries use SQL aggregation.
 
 See [Architecture](docs/ARCHITECTURE.md), [Database design](docs/DATABASE_DESIGN.md), [API contract](docs/API_CONTRACT.md), and [traceability](docs/REQUIREMENTS_TRACEABILITY.md).
 

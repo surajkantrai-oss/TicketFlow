@@ -16,7 +16,7 @@ Base content type is `application/json`; JSON properties and enum values use sna
 
 ## DTOs
 
-`CreateTicketRequest`: `title` (required string, 1-120 after trimming), optional `description`, optional `priority` (default medium). Status is server-defaulted to open.
+`CreateTicketRequest`: `title` (required, nonblank string of at most 120 characters), optional `description`, optional `priority` (default medium). The API trims the title before storage and creates tickets in open status.
 
 `UpdateTicketRequest`: required `title`, optional `description`, required `status`, required `priority`. IDs and timestamps are never accepted from the client.
 
@@ -45,4 +45,4 @@ No EF entity is returned from a controller. Mapping explicitly controls the publ
 
 ## Phase status
 
-Only `/health` is implemented in Phase 0. Ticket routes above are approved design, not an implementation claim. Swagger is available for the implemented surface.
+Phase 1 implements the ticket routes above. Development Swagger UI is at `/swagger`, and OpenAPI JSON is at `/openapi/v1.json`. The health endpoint reports process liveness.

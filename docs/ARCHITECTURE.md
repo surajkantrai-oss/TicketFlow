@@ -15,7 +15,7 @@ The assessment permits .NET 8 or later. .NET 10 is the current LTS available for
 - `frontend`: React application organized by components, features, pages, services, hooks, types and shared helpers as those areas gain code.
 - SQL Server: persistence and server-side aggregations. No alternate database provider is introduced.
 
-Controllers will translate HTTP concerns and delegate workflows to small services. Services will query `TicketTrackerDbContext` directly using EF Core; an extra generic repository would duplicate EF and obscure query behavior. Public contracts are records distinct from EF entities.
+The ticket controller handles HTTP binding and delegates SQL work to a scoped service using `TicketTrackerDbContext`. Public contracts are records distinct from EF entities. The summary groups tickets by status and priority in a single SQL statement and rolls up at most nine counts into a stable response. List counts and page rows are separate queries and can reflect concurrent writes.
 
 ## Cross-cutting behavior
 
@@ -33,4 +33,4 @@ TanStack Query owns server state and invalidation. React Hook Form plus Zod owns
 
 ## Deployment shape
 
-The API and SPA can be deployed independently, with Azure SQL or a reachable x86-64 SQL Server. The local Compose service explicitly requests `linux/amd64` and is development-only because Microsoft SQL Server container support on Apple Silicon is an emulation path, not the recommended production topology.
+The API and SPA can be deployed independently with Azure SQL or a reachable x86-64 SQL Server. The local Compose service pins `linux/amd64` and publishes SQL Server on loopback. Use emulation for local development only. Microsoft supports SQL Server containers on Linux x86-64 hosts and excludes emulation from its support policy. [Microsoft installation guidance](https://learn.microsoft.com/en-us/sql/linux/install-upgrade/setup?view=sql-server-ver16)
