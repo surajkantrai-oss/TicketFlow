@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { mockedSignIn } from './sign-in'
 
 const summary = { total: 1, by_status: { open: 1, in_progress: 0, closed: 0 }, by_priority: { low: 0, medium: 1, high: 0 } }
 const title = 'Synthetic ticket ' + 'LongTitle'.repeat(11)
@@ -78,6 +79,7 @@ test('coalesces rapid submissions and preserves input after a failed write', asy
     await route.fulfill({ status: 500, json: { detail: 'Synthetic private diagnostic' } })
   })
   await page.goto('/')
+  await mockedSignIn(page)
   await page.getByRole('button', { name: 'New ticket' }).click()
   const dialog = page.getByRole('dialog')
   const input = dialog.getByRole('textbox', { name: 'Title' })
@@ -101,6 +103,7 @@ for (const width of [1440, 1024, 768, 390, 360]) {
     await page.route('**/api/tickets?**', (route) => route.fulfill({ json: list }))
     await page.route('**/api/tickets/' + ticket.id, (route) => route.fulfill({ json: ticket }))
     await page.goto('/')
+    await mockedSignIn(page)
     await expect(page.getByTestId('metric-total')).toHaveText('1')
     if (width <= 880) await page.getByRole('button', { name: 'Open navigation' }).press('Enter')
     await page.getByRole('button', { name: 'All tickets' }).click()

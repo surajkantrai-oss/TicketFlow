@@ -118,6 +118,27 @@ dialog::backdrop { background: #0f172a80; }
 .detail-metadata dt { color: var(--muted); font-size: 12px; font-weight: 650; }
 .detail-metadata dd { margin: 2px 0 0; }
 .description { white-space: pre-wrap; }
+
+.workspace-account { margin-left: auto; display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; color: var(--muted); }
+.workspace-account span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.workspace-account button { flex-shrink: 0; white-space: nowrap; }
+.login-screen { display: grid; grid-template-columns: 2fr 3fr; min-height: 100svh; }
+.login-brand { display: grid; align-content: center; gap: 18px; padding: clamp(24px, 9vw, 120px); background: var(--navy); color: white; }
+.login-brand p { color: #cbd5e1; font-size: 16px; }
+.login-panel { padding: 32px 24px; display: grid; place-items: center; }
+.login-panel form { width: min(100%, 380px); }
+.login-panel header { margin-bottom: 8px; }
+.login-panel header p { color: var(--muted); margin-top: 8px; }
+.login-password { display: grid; gap: 5px; }
+.password-input { position: relative; }
+.password-input input { padding-right: 48px; }
+.password-input button { position: absolute; inset: 1px 1px 1px auto; min-height: 0; }
+@media (max-width: 660px) {
+  .login-screen { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .login-brand { gap: 8px; padding: 24px; }
+  .login-panel { align-items: start; padding-top: 40px; }
+  .workspace-account span { max-width: 92px; }
+}
 .status-action { display: flex; align-items: end; gap: 9px; margin: 18px 0; }
 .mobile-nav button[aria-current] { background: #eef2ff; color: #3730a3; font-weight: 650; }
 

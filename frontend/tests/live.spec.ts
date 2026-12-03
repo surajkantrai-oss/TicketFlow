@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { expect, test } from '@playwright/test'
+import { liveSignIn } from './sign-in'
 import type { Ticket } from '../src/types/ticket'
 import type { Summary } from '../src/features/tickets/api'
 
@@ -14,10 +15,11 @@ test('live SQL-backed create, search, filter, page, details, status, edit and de
   await page.goto('/')
   const initial = await summary()
   await expect(page.getByTestId('metric-total')).toHaveText(initial.total.toLocaleString())
+  const headers = { Authorization: `Bearer ${await liveSignIn(page)}` }
 
   try {
     for (let index = 0; index < 5; index++) {
-      const seed = await request.post(api, { data: { title: `${prefix} seed ${index}` } })
+      const seed = await request.post(api, { headers, data: { title: `${prefix} seed ${index}` } })
       expect(seed.status()).toBe(201)
       ids.add(((await seed.json()) as Ticket).id)
     }
@@ -90,7 +92,7 @@ test('live SQL-backed create, search, filter, page, details, status, edit and de
     await expect(page.getByTestId('metric-in_progress')).toHaveText(initial.by_status.in_progress.toLocaleString())
   } finally {
     for (const id of ids) {
-      const response = await request.delete(api + '/' + id)
+      const response = await request.delete(api + '/' + id, { headers })
       expect([204, 404]).toContain(response.status())
     }
   }
@@ -100,6 +102,7 @@ for (const width of [1440, 1024, 768, 390, 360]) {
   test(`live responsive dashboard, list and dialog at ${width}px`, async ({ page }, info) => {
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/')
+    await liveSignIn(page)
     await expect(page.getByTestId('metric-total')).toBeVisible()
     const noOverflow = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
     expect(await noOverflow()).toBe(true)

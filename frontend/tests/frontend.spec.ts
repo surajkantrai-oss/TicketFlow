@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { mockedSignIn } from './sign-in'
 
 test('zero summary, controlled HTTP failure and retry', async ({ page }) => {
   let fail = true
@@ -30,6 +31,7 @@ test('validates create, maps ProblemDetails, prevents repeat submit and preserve
   })
   await page.goto('/')
   const trigger = page.getByRole('button', { name: 'New ticket' })
+  await mockedSignIn(page)
   await trigger.click()
   const dialog = page.getByRole('dialog')
   const title = dialog.getByRole('textbox', { name: 'Title' })

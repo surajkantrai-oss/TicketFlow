@@ -5,9 +5,11 @@ import { Dashboard } from './features/tickets/Dashboard'
 import { TicketDialog } from './features/tickets/TicketDialog'
 import { TicketList } from './features/tickets/TicketList'
 import type { TicketStatus } from './types/ticket'
+import { LoginScreen } from './features/auth/LoginScreen'
+import { useAuth, type Session } from './features/auth/session'
 
 type View = 'overview' | 'tickets'
-type Selection = { id: string | null } | null
+type Selection = { id: string | null; session: Session | null } | null
 
 const navigation = [
   { label: 'Overview', view: 'overview', status: '', icon: LayoutDashboard },
@@ -40,6 +42,8 @@ export default function App() {
   const [drawer, setDrawer] = useState(false)
   const [dialog, setDialog] = useState<Selection>(null)
   const [notice, setNotice] = useState('')
+  const [showLogin, setShowLogin] = useState(false)
+  const { session, message, logout } = useAuth()
   const heading = useRef<HTMLHeadingElement>(null)
 
   function navigate(next: View, filter: TicketStatus | '') {
@@ -48,6 +52,17 @@ export default function App() {
     setDrawer(false)
     requestAnimationFrame(() => heading.current?.focus())
   }
+
+  function openLogin() {
+    setDialog(null)
+    setNotice('')
+    setShowLogin(true)
+  }
+
+  if (showLogin) return <LoginScreen close={() => {
+    setShowLogin(false)
+    requestAnimationFrame(() => heading.current?.focus())
+  }} />
 
   return <div className="app-shell">
     <a className="skip-link" href="#main-heading">Skip to content</a>
@@ -60,22 +75,28 @@ export default function App() {
       <header className="topbar">
         <div className="mobile-brand"><button className="icon-button" aria-label="Open navigation" onClick={() => setDrawer(true)}><Menu size={22} /></button><Brand /></div>
         <div className="breadcrumb" aria-label="Current location"><span>Workspace</span><ChevronRight size={14} aria-hidden="true" /><strong>{view === 'overview' ? 'Overview' : 'Tickets'}</strong></div>
+        <div className="workspace-account">
+          <span>{session?.user.display_name ?? 'Guest · Read only'}</span>
+          {session
+            ? <button className="button secondary" onClick={() => { setDialog(null); setNotice(''); logout() }}>Sign out</button>
+            : <button className="button secondary" onClick={openLogin}>Sign in</button>}
+        </div>
       </header>
       <main className="content">
         <header className="page-header">
           <div><h1 id="main-heading" ref={heading} tabIndex={-1}>{view === 'overview' ? 'Support overview' : 'Tickets'}</h1>
             <p>{view === 'overview' ? 'Track support volume and ticket status.' : 'Search and manage support requests. Dates use your local time.'}</p></div>
-          <button className="button primary" onClick={() => { setNotice(''); setDialog({ id: null }) }}><Plus size={18} aria-hidden="true" />New ticket</button>
+          {session && <button className="button primary" onClick={() => { setNotice(''); setDialog({ id: null, session }) }}><Plus size={18} aria-hidden="true" />New ticket</button>}
         </header>
-        <div role="status" className={notice ? 'notice' : 'sr-only'}>{notice}</div>
+        <div role="status" className={notice || message ? 'notice' : 'sr-only'}>{notice || message}</div>
         {view === 'overview' ? <Dashboard browse={() => navigate('tickets', '')} />
-          : <TicketList status={status} setStatus={setStatus} open={(id) => { setNotice(''); setDialog({ id }) }} />}
+          : <TicketList status={status} setStatus={setStatus} open={(id) => { setNotice(''); setDialog({ id, session }) }} />}
       </main>
     </div>
     {drawer && <Dialog title="Workspace navigation" close={() => setDrawer(false)}>
       <div className="mobile-nav dialog-body"><Navigation view={view} status={status} navigate={navigate} /></div>
     </Dialog>}
-    {dialog && <TicketDialog id={dialog.id} close={() => setDialog(null)} complete={(message, goToList) => {
+    {dialog && dialog.session === session && <TicketDialog id={dialog.id} signIn={openLogin} close={() => setDialog(null)} complete={(message, goToList) => {
       setNotice(message)
       if (goToList && view === 'overview') navigate('tickets', '')
     }} />}

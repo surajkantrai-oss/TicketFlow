@@ -7,6 +7,7 @@ import type { Ticket, TicketStatus } from '../../types/ticket'
 import { ApiError, ticketKeys, tickets, type CreateTicket, type UpdateTicket } from './api'
 import { LocalDate, Priority, Status } from './presentation'
 import { priorities, priorityValues, statuses, statusValues } from './labels'
+import { useAuth, type Session } from '../auth/session'
 
 const schema = z.object({
   title: z.string().max(120, 'Use 120 characters or fewer.').trim().min(1, 'Enter a title.'),
@@ -21,15 +22,15 @@ type Action = { type: 'create'; body: CreateTicket }
   | { type: 'status'; id: string; status: TicketStatus }
   | { type: 'delete'; id: string }
 
-async function save(action: Action) {
+async function save(action: Action, { access_token, signal }: Session) {
   switch (action.type) {
-    case 'create': return tickets.create(action.body)
-    case 'edit': return tickets.update(action.id, action.body)
-    case 'delete': return tickets.remove(action.id)
+    case 'create': return tickets.create(action.body, access_token, signal)
+    case 'edit': return tickets.update(action.id, action.body, access_token, signal)
+    case 'delete': return tickets.remove(action.id, access_token, signal)
     case 'status': {
       // Read current editable fields before issuing the full replacement.
-      const { title, description, priority } = await tickets.detail(action.id)
-      return tickets.update(action.id, { title, description, priority, status: action.status })
+      const { title, description, priority } = await tickets.detail(action.id, signal)
+      return tickets.update(action.id, { title, description, priority, status: action.status }, access_token, signal)
     }
   }
 }
@@ -38,9 +39,10 @@ function describeError(error: Error) {
   return error instanceof ApiError && error.status === 404 ? 'This ticket no longer exists.' : error.message
 }
 
-export function TicketDialog({ id, close, complete }: {
-  id: string | null; close: () => void; complete: (message: string, navigate: boolean) => void
+export function TicketDialog({ id, close, complete, signIn }: {
+  id: string | null; close: () => void; complete: (message: string, navigate: boolean) => void; signIn: () => void
 }) {
+  const { session, expire, isCurrent } = useAuth()
   const [mode, setMode] = useState<'details' | 'edit' | 'delete'>('details')
   const writeInFlight = useRef(false)
   const client = useQueryClient()
@@ -66,8 +68,15 @@ export function TicketDialog({ id, close, complete }: {
   }
 
   const mutation = useMutation({
-    mutationFn: save,
+    mutationFn: (action: Action) => {
+      if (!session || !isCurrent(session)) throw new ApiError('Sign in to make changes.', 401)
+      return save(action, session)
+    },
+    onError: (error) => {
+      if (session && error instanceof ApiError && error.status === 401) expire(session)
+    },
     onSuccess: async (ticket, action) => {
+      if (!session || !isCurrent(session)) return
       if (ticket) client.setQueryData(ticketKeys.detail(ticket.id), ticket)
       if (action.type === 'delete') client.removeQueries({ queryKey: ticketKeys.detail(action.id), exact: true })
       else if (action.type !== 'create') void client.invalidateQueries({ queryKey: ticketKeys.detail(action.id), exact: true })
@@ -75,6 +84,7 @@ export function TicketDialog({ id, close, complete }: {
         client.invalidateQueries({ queryKey: ticketKeys.lists }),
         client.invalidateQueries({ queryKey: ticketKeys.summary }),
       ])
+      if (!isCurrent(session)) return
       const messages = { create: 'Ticket created.', edit: 'Ticket updated.', status: 'Status updated.', delete: 'Ticket deleted.' }
       if (action.type === 'status') complete(messages.status, false)
       else {
@@ -102,7 +112,7 @@ export function TicketDialog({ id, close, complete }: {
               {mutation.isPending ? 'Deleting…' : 'Delete ticket'}
             </button></div>
         </div>
-      : <TicketDetails ticket={ticket} busy={mutation.isPending} error={mutation.error}
+      : <TicketDetails ticket={ticket} canEdit={!!session} signIn={signIn} busy={mutation.isPending} error={mutation.error}
           notice={mutation.isSuccess ? 'Status updated.' : ''}
           changeStatus={(status) => runButtonAction({ type: 'status', id, status })}
           edit={() => switchMode('edit')} remove={() => switchMode('delete')} />}
@@ -158,9 +168,9 @@ function TicketForm({ ticket, busy, submit, close }: {
   </form>
 }
 
-function TicketDetails({ ticket, busy, error, notice, changeStatus, edit, remove }: {
+function TicketDetails({ ticket, canEdit, signIn, busy, error, notice, changeStatus, edit, remove }: {
   ticket: Ticket; busy: boolean; error: Error | null; notice: string; changeStatus: (status: TicketStatus) => void;
-  edit: () => void; remove: () => void
+  edit: () => void; remove: () => void; signIn: () => void; canEdit: boolean
 }) {
   const [selection, setSelection] = useState<{ original: TicketStatus; value: TicketStatus }>({ original: ticket.status, value: ticket.status })
   const next = selection.original === ticket.status ? selection.value : ticket.status
@@ -173,7 +183,7 @@ function TicketDetails({ ticket, busy, error, notice, changeStatus, edit, remove
       <div><dt>Updated (local time)</dt><dd><LocalDate value={ticket.updated_at} /></dd></div>
       <div><dt>Description</dt><dd className="description">{ticket.description || 'No description provided.'}</dd></div>
     </dl>
-    <div className="status-action">
+    {canEdit ? <><div className="status-action">
       <label>Change status<select disabled={busy} value={next} onChange={(e) => setSelection({ original: ticket.status, value: e.target.value as TicketStatus })}>
         {statusValues.map((value) => <option key={value} value={value}>{statuses[value]}</option>)}</select></label>
       <button className="button primary" disabled={busy || next === ticket.status} onClick={() => changeStatus(next)}>
@@ -183,6 +193,7 @@ function TicketDetails({ ticket, busy, error, notice, changeStatus, edit, remove
     {error && <ErrorState message={describeError(error)} />}
     <div className={notice ? 'notice' : 'sr-only'} role="status">{notice}</div>
     <div className="dialog-actions"><button className="button secondary" disabled={busy} onClick={edit}>Edit ticket</button>
-      <button className="button danger-outline" disabled={busy} onClick={remove}>Delete ticket</button></div>
+      <button className="button danger-outline" disabled={busy} onClick={remove}>Delete ticket</button></div></>
+      : <div className="dialog-actions"><button className="button secondary" onClick={signIn}>Sign in to edit</button></div>}
   </div>
 }
