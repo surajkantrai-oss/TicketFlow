@@ -6,6 +6,10 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: ${TICKETFLOW_ENVIRONMENT:-Production}
       ConnectionStrings__TicketTracker: ${TICKETFLOW_CONNECTION_STRING:?set TICKETFLOW_CONNECTION_STRING in an untracked environment file}
+      Jwt__Issuer: ${Jwt__Issuer:-TicketFlow}
+      Jwt__Audience: ${Jwt__Audience:-TicketFlow.Web}
+      Jwt__SigningKey: ${Jwt__SigningKey:-}
+      Jwt__AccessTokenMinutes: ${Jwt__AccessTokenMinutes:-30}
     healthcheck:
       test: ["CMD", "dotnet", "TicketTracker.Api.dll", "--healthcheck"]
       interval: 10s

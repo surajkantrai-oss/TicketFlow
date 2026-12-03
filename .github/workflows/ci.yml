@@ -47,6 +47,12 @@ jobs:
           export ConnectionStrings__TicketTracker="Server=127.0.0.1,1433;Database=TicketFlow_CI;User ID=sa;Password=$MSSQL_SA_PASSWORD;Encrypt=True;TrustServerCertificate=True;Connect Timeout=5"
           printf '::add-mask::%s\n' "$ConnectionStrings__TicketTracker"
           export TICKETFLOW_TEST_SQL="$ConnectionStrings__TicketTracker"
+          export Jwt__Issuer=TicketFlow.CI Jwt__Audience=TicketFlow.CI.Web
+          export Jwt__SigningKey="$(openssl rand -base64 32)"
+          export DemoUser__Email=reviewer@example.test DemoUser__DisplayName=Reviewer
+          export DemoUser__Password="Aa1!$(openssl rand -hex 24)"
+          printf '::add-mask::%s\n' "$Jwt__SigningKey" "$DemoUser__Password"
+          export TICKETFLOW_E2E_EMAIL="$DemoUser__Email" TICKETFLOW_E2E_PASSWORD="$DemoUser__Password"
           trap 'if [[ -n "${api_pid:-}" ]]; then kill "$api_pid" 2>/dev/null || true; fi; docker stop ticketflow-ci-sql >/dev/null 2>&1 || true' EXIT
 
           docker run --rm -d --name ticketflow-ci-sql \
@@ -54,6 +60,8 @@ jobs:
             -p 127.0.0.1:1433:1433 mcr.microsoft.com/mssql/server:2022-latest
           api=backend/src/TicketTracker.Api/bin/Release/net10.0/TicketTracker.Api.dll
           dotnet "$api" --migrate
+          dotnet "$api" --provision-demo-user
+          unset DemoUser__Password
           dotnet test backend/TicketTracker.sln --configuration Release --no-build
 
           dotnet "$api" > "$RUNNER_TEMP/ticketflow-api.log" 2>&1 &
