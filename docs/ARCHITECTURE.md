@@ -27,9 +27,9 @@ The ticket controller handles HTTP binding and delegates SQL work to a scoped se
 - Secrets are supplied by environment variables or user secrets, never tracked files.
 - OpenAPI and Swagger UI are enabled in Development/Testing, not exposed by default in Production.
 
-## Frontend plan
+## Frontend
 
-TanStack Query owns server state and invalidation. React Hook Form plus Zod owns form state and validation. Components remain accessible semantic HTML with visible focus, keyboard operation and restrained motion. The light content area, navy sidebar, indigo actions and reserved status colors form the visual system. Recharts is reserved for priority distribution after the real summary endpoint exists.
+TanStack Query owns remote ticket and summary state. React state owns navigation, filters and dialog visibility. React Hook Form and Zod validate inputs before API submission. Native dialogs provide modal keyboard behavior. The dashboard uses CSS bars and labelled values to present server aggregates. See [frontend implementation](FRONTEND_IMPLEMENTATION.md).
 
 ## Deployment shape
 

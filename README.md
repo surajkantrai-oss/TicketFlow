@@ -1,6 +1,6 @@
 # TicketFlow
 
-TicketFlow is a private support ticket tracker for the Acquarius Capstorm Senior Full Stack Engineer assessment. Phase 1 provides the SQL Server-backed ticket API, migrations and tests. The React application is still the Phase 0 shell.
+TicketFlow is a private support ticket tracker for the Acquarius Capstorm Senior Full Stack Engineer assessment. The React dashboard and ticket workspace use the ASP.NET Core API and SQL Server.
 
 ## Stack and rationale
 
@@ -51,7 +51,7 @@ ASPNETCORE_ENVIRONMENT=Development node --env-file=.env scripts/with-local-sql.m
 node --env-file=.env scripts/with-local-sql.mjs dotnet run --project backend/src/TicketTracker.Api
 ```
 
-Then open `http://localhost:5274/health` and `http://localhost:5274/swagger`. Run the frontend with `npm run dev --prefix frontend` and open `http://localhost:5174`.
+Then open `http://localhost:5274/health` and `http://localhost:5274/swagger`. Run the frontend with `npm run dev --prefix frontend` and open `http://127.0.0.1:5182`. Vite proxies relative API requests to the loopback backend. Production hosting can proxy the same paths or supply a public API URL through `VITE_API_BASE_URL`.
 
 ## SQL Server configuration
 
@@ -66,6 +66,17 @@ node --env-file=.env scripts/with-local-sql.mjs dotnet test backend/TicketTracke
 ```
 
 The SQL fixture creates and migrates a fresh `TicketFlow_Test_<uuid>` database and removes that database at teardown. For a remote test server, use `TICKETFLOW_TEST_SQL` with credentials allowed to create and drop the fixture's database. Running tests without that setting skips the SQL cases and runs the unit and liveness tests.
+
+Run frontend browser tests with a local Google Chrome installation. Stop the TicketFlow Vite process first so Playwright can start its own server on port 5182.
+
+```bash
+npm run typecheck --prefix frontend
+npm run lint --prefix frontend
+npm test --prefix frontend
+TICKETFLOW_LIVE=1 npm test --prefix frontend
+```
+
+The live suite also needs the running API and SQL Server. It creates uniquely named verification tickets and deletes them in teardown. Browser artifacts are ignored by Git.
 
 ## Architecture and engineering choices
 

@@ -45,4 +45,4 @@ No EF entity is returned from a controller. Mapping explicitly controls the publ
 
 ## Phase status
 
-Phase 1 implements the ticket routes above. Development Swagger UI is at `/swagger`, and OpenAPI JSON is at `/openapi/v1.json`. The health endpoint reports process liveness.
+The Phase 2 frontend uses all ticket routes above. Development Swagger UI is at `/swagger`, and OpenAPI JSON is at `/openapi/v1.json`. The model schemas use the same snake_case JSON configuration as the API. The health endpoint reports process liveness.

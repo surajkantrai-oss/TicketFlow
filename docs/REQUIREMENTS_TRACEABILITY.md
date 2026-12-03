@@ -1,10 +1,10 @@
 # Requirements Traceability
 
-Status reflects the Phase 1 handoff. Implemented requirements have been verified locally. Prepared requirements have foundations in place. Planned requirements belong to later phases.
+Status reflects the Phase 2 handoff. Implemented requirements have been verified locally. Prepared requirements have foundations in place. Planned requirements belong to later phases.
 
 | ID | Requirement | Page | Class | Phase | Acceptance criteria | Status |
 |---|---|---:|---|---:|---|---|
-| GEN-01 | Use C#/ASP.NET Core, SQL Server, React/TypeScript | 1-2 | Mandatory | 0-2 | Projects use fixed stack | Prepared |
+| GEN-01 | Use C#/ASP.NET Core, SQL Server, React/TypeScript | 1-2 | Mandatory | 0-2 | Projects use fixed stack | Implemented and verified |
 | GEN-02 | Candidate can explain every submitted line | 1 | Mandatory | All | Focused code and decision docs | Prepared |
 | GEN-03 | Record reasonable assumptions | 1 | Mandatory | 0 | Assumptions document and README | Implemented |
 | P1-DM-01 | Ticket fields match assessment | 2 | Mandatory | 0-1 | Model and migration contain all fields | Implemented and verified |
@@ -19,13 +19,13 @@ Status reflects the Phase 1 handoff. Implemented requirements have been verified
 | P1-BE-06 | Summary counts by status and priority in database | 2 | Mandatory | 1 | SQL translation verified; no client materialization | Implemented and verified |
 | P1-BE-07 | At least three automated tests | 2 | Mandatory | 1 | Create, validation, filtering tests pass | Implemented and verified |
 | P1-BE-08 | Swagger/OpenAPI exploration | 2 | Mandatory | 0-1 | `/swagger` and JSON document respond | Implemented and verified |
-| P1-FE-01 | Connected ticket list, status filter, title search | 2 | Mandatory | 2 | UI drives API query and renders results | Planned |
-| P1-FE-02 | Create form with client validation | 3 | Mandatory | 2 | RHF/Zod validation and submit behavior tested | Planned |
-| P1-FE-03 | Change status and delete ticket | 3 | Mandatory | 2 | Mutations refresh cache; delete confirms | Planned |
-| P1-FE-04 | Loading and error states | 3 | Mandatory | 2 | Clear accessible states for all requests | Planned |
-| P1-FE-05 | Summary panel or chart | 3 | Mandatory | 2 | Uses summary endpoint | Planned |
-| P1-FE-06 | Desktop and mobile layouts | 3 | Mandatory | 2 | Responsive checks pass | Prepared |
-| P1-FE-07 | Typed API models; no `any` | 3 | Mandatory | 0-2 | Strict typecheck passes with typed contracts | Prepared |
+| P1-FE-01 | Connected ticket list, status filter, title search | 2 | Mandatory | 2 | UI drives API query and renders results | Implemented and verified |
+| P1-FE-02 | Create form with client validation | 3 | Mandatory | 2 | RHF/Zod validation and submit behavior tested | Implemented and verified |
+| P1-FE-03 | Change status and delete ticket | 3 | Mandatory | 2 | Mutations refresh cache; delete confirms | Implemented and verified |
+| P1-FE-04 | Loading and error states | 3 | Mandatory | 2 | Clear accessible states for all requests | Implemented and verified |
+| P1-FE-05 | Summary panel or chart | 3 | Mandatory | 2 | Uses summary endpoint | Implemented and verified |
+| P1-FE-06 | Desktop and mobile layouts | 3 | Mandatory | 2 | Responsive checks pass | Implemented and verified |
+| P1-FE-07 | Typed API models; no `any` | 3 | Mandatory | 0-2 | Strict typecheck passes with typed contracts | Implemented and verified |
 | P1-OPT-01 | Docker or Compose setup | 3 | Optional | 0 | Compose config validates and SQL starts where supported | Implemented and verified |
 | P1-OPT-02 | Simple authentication | 3 | Optional | Later | Authorized edits only | Deferred |
 | P1-OPT-03 | CI pipeline | 3 | Optional | 0 | GitHub Actions file builds and tests | Implemented locally; remote run not executed |
