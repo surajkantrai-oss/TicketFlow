@@ -4,7 +4,22 @@ using Microsoft.EntityFrameworkCore;
 using TicketTracker.Api.Data;
 using TicketTracker.Api.Services;
 
-var builder = WebApplication.CreateBuilder(args);
+if (args is ["--healthcheck"])
+{
+    using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(3) };
+    try
+    {
+        using var response = await client.GetAsync("http://127.0.0.1:8080/health");
+        return response.IsSuccessStatusCode ? 0 : 1;
+    }
+    catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
+    {
+        return 1;
+    }
+}
+
+var migrate = args is ["--migrate"];
+var builder = WebApplication.CreateBuilder(migrate ? [] : args);
 
 builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
 {
@@ -42,6 +57,17 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+if (migrate)
+{
+    await using var migrationApp = app;
+    var connectionString = app.Configuration.GetConnectionString("TicketTracker");
+    if (string.IsNullOrWhiteSpace(connectionString))
+        throw new InvalidOperationException("ConnectionStrings:TicketTracker is required for migrations.");
+
+    await DatabaseMigration.RunAsync(app.Services, connectionString, CancellationToken.None);
+    return 0;
+}
+
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
@@ -66,7 +92,8 @@ app.MapGet("/health", () => Results.Ok(new
     timestamp = DateTimeOffset.UtcNow
 })).WithName("HealthCheck").WithTags("Health");
 
-app.Run();
+await app.RunAsync();
+return 0;
 
 static void ConfigureJson(JsonSerializerOptions options)
 {
