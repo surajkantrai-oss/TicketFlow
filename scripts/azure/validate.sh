@@ -43,7 +43,7 @@ for guard_case in push disabled unconfirmed wrong-branch; do
   esac
   if GITHUB_EVENT_NAME="$event" AZURE_DEPLOY_ENABLED="$enabled" CONFIRM_DEPLOYMENT="$confirmed" \
     GITHUB_REF="$ref" GITHUB_REF_PROTECTED=true GITHUB_REF_TYPE=branch AZURE_DEFAULT_BRANCH=main \
-    scripts/azure/deploy.sh check > "$temp/guard" 2>&1; then
+    scripts/azure/check-deployment.sh > "$temp/guard" 2>&1; then
     echo "Unsafe Azure deployment guard: $guard_case" >&2
     exit 1
   fi

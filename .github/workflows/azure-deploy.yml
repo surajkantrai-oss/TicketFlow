@@ -97,7 +97,7 @@ jobs:
           AZURE_REVIEWER_EMAIL: ${{ vars.AZURE_REVIEWER_EMAIL }}
           AZURE_REVIEWER_DISPLAY_NAME: ${{ vars.AZURE_REVIEWER_DISPLAY_NAME }}
           AZURE_REVIEWER_PASSWORD: ${{ secrets.AZURE_REVIEWER_PASSWORD }}
-        run: scripts/azure/deploy.sh check
+        run: scripts/azure/check-deployment.sh
       - uses: azure/login@0949e32778441b2c442592b7a0e6313466dc8f29 # v3.0.2
         with:
           client-id: ${{ env.AZURE_CLIENT_ID }}
@@ -105,4 +105,4 @@ jobs:
           subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
       - name: Apply infrastructure, migrate and release
         env: *runtime-secrets
-        run: scripts/azure/deploy.sh deploy
+        run: scripts/azure/deploy.sh
