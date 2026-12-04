@@ -1,0 +1,40 @@
+name: Azure offline validation
+
+'on':
+  push:
+    paths: &azure-paths
+      - 'infra/azure/**'
+      - 'scripts/azure/**'
+      - '.github/workflows/azure-*.yml'
+      - 'backend/src/TicketTracker.Api/Dockerfile'
+      - 'backend/src/TicketTracker.Api/.dockerignore'
+      - 'frontend/Dockerfile'
+      - 'frontend/.dockerignore'
+      - 'frontend/nginx.conf.template'
+      - 'compose*.yml'
+  pull_request:
+    paths: *azure-paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Install public validation tool binaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          tools="$RUNNER_TEMP/ticketflow-validation"
+          mkdir -p "$tools"
+          curl -fsSL --retry 3 https://github.com/Azure/bicep/releases/download/v0.49.2/bicep-linux-x64 -o "$tools/bicep"
+          curl -fsSL --retry 3 https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz | tar -xz -C "$tools" actionlint
+          chmod +x "$tools/bicep"
+          printf '%s\n' "$tools" >> "$GITHUB_PATH"
+      - run: scripts/azure/validate.sh
