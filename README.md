@@ -1,10 +1,25 @@
 # TicketFlow
 
-TicketFlow is a support ticket tracker built with React and strict TypeScript, ASP.NET Core .NET 10, EF Core and SQL Server. The app supports searching, filtering, pagination, summary counts and ticket management.
+TicketFlow is a support ticket tracker. Guests can view the dashboard, search and filter by title or status, and open ticket details. Signed-in users can also create, edit, change status, and delete tickets. The dashboard reports counts by status and priority.
 
-## Quick Start
+![TicketFlow dashboard](docs/screenshots/dashboard.png)
 
-Install Docker Engine and Docker Compose v2 or Docker Desktop. Copy `.env.example` to the ignored `.env` and replace the SQL password placeholders. Use the same password for the local SQL service and the app connection. If you already use this repository's SQL container, use its existing password. Generate and export a local signing key as shown in the [authentication setup](docs/AUTHENTICATION.md#configure-the-signing-key). Port 8095 is the default UI port and can be changed with `TICKETFLOW_WEB_PORT`.
+[Sign-in screen](docs/screenshots/phase-5a-login-desktop.png) · [Mobile ticket form](docs/screenshots/create-ticket-mobile.png) · [Mobile sign-in](docs/screenshots/phase-5a-login-mobile.png)
+
+## Architecture
+
+The React and strict TypeScript frontend uses Vite, Tailwind CSS, TanStack Query, React Hook Form, and Zod. An ASP.NET Core .NET 10 Web API owns validation, authorization, and ticket operations. EF Core and SQL Server handle filtering, pagination, and summary aggregation. Nginx serves the production frontend and proxies API requests from the same origin. [Architecture and .NET version choice](docs/ARCHITECTURE.md) · [API contract](docs/API_CONTRACT.md) · [Database design](docs/DATABASE_DESIGN.md)
+
+## Docker quick start
+
+Install Docker with Compose v2. Copy `.env.example` to `.env`. Set a strong local SQL password in both SQL placeholders. When reusing a TicketFlow SQL Server container, use its existing password. Generate a JWT signing key for this environment and export it from the same terminal.
+
+```sh
+cp .env.example .env
+export Jwt__SigningKey="$(openssl rand -base64 32)"
+```
+
+Run these commands after editing `.env`. The explicit migration command applies the Tickets and Users migrations. The web API leaves the schema unchanged at startup.
 
 ```sh
 docker compose --profile local-sql up -d --no-recreate sqlserver
@@ -13,19 +28,17 @@ docker compose -f compose.yml -f compose.app.yml --profile app run --rm --no-dep
 docker compose -f compose.yml -f compose.app.yml --profile app up -d --no-build --wait
 ```
 
-Open [TicketFlow](http://127.0.0.1:8095). Guest reads work immediately. Create a reviewer account explicitly to enable write access. [Reviewer account setup](docs/AUTHENTICATION.md#create-the-reviewer-account) Check SQL-backed connectivity at [ticket summary](http://127.0.0.1:8095/api/tickets/summary). The default container runs in Production mode. For Swagger on loopback, set `TICKETFLOW_ENVIRONMENT=Development` in `.env`, rerun the last command, and open [Swagger](http://127.0.0.1:8095/swagger/index.html) or [OpenAPI](http://127.0.0.1:8095/openapi/v1.json).
+Open [TicketFlow](http://127.0.0.1:8095) or check the [SQL-backed summary](http://127.0.0.1:8095/api/tickets/summary). Set `TICKETFLOW_WEB_PORT` to change the loopback port. For a reachable SQL Server or Azure SQL database, leave the local SQL profile off and configure `TICKETFLOW_CONNECTION_STRING` with TLS certificate validation. SQL Server Developer Edition under x64 emulation is a local Apple Silicon option. [Docker setup and troubleshooting](docs/DOCKER_SETUP.md)
 
-If startup fails, inspect the migration output and run `docker compose -f compose.yml -f compose.app.yml --profile app ps`. For external SQL, skip the first command and configure a reachable `TICKETFLOW_CONNECTION_STRING` with certificate validation. For platform, storage and troubleshooting details, see [Docker setup](docs/DOCKER_SETUP.md).
+## Reviewer account and Swagger
 
-Stop the app while keeping the database available:
+Guest reads are available on startup. To enable ticket writes, choose an email and strong password and run the one-off reviewer provisioning command. It hashes the password, uses a unique normalized email, and preserves an existing account on repeated runs. The browser keeps the JWT in memory. Refreshing the page signs the user out. [Reviewer provisioning and JWT setup](docs/AUTHENTICATION.md#create-the-reviewer-account)
 
-```sh
-docker compose -f compose.yml -f compose.app.yml --profile app stop frontend api
-```
+For Swagger, set `TICKETFLOW_ENVIRONMENT=Development` in `.env` and rerun the Compose `up` command. Open [Swagger UI](http://127.0.0.1:8095/swagger/index.html), call `POST /api/auth/login`, and use **Authorize** with the returned token. [Swagger authentication guide](docs/AUTHENTICATION.md#browser-and-swagger)
 
-## Native development
+## Native development and tests
 
-Install the .NET 10 SDK and Node.js 24. Start the local SQL service as above. Export the same server-side JWT settings used for Compose. The launcher reads the ignored `.env` and supplies the host SQL connection.
+Use the .NET 10 SDK and Node.js 24. Start SQL as above, load the server-side JWT settings, then run:
 
 ```sh
 dotnet tool restore
@@ -34,9 +47,7 @@ ASPNETCORE_ENVIRONMENT=Development node --env-file=.env scripts/with-local-sql.m
 node --env-file=.env scripts/with-local-sql.mjs dotnet run --project backend/src/TicketTracker.Api
 ```
 
-In another terminal, run `npm ci --prefix frontend` and `npm run dev --prefix frontend`. Open [the UI](http://127.0.0.1:5182) or [native Swagger](http://localhost:5274/swagger). For external SQL, provide `ConnectionStrings__TicketTracker` directly through runtime configuration or .NET user secrets.
-
-## Tests
+In another terminal, run `npm ci --prefix frontend` and `npm run dev --prefix frontend`. The native app opens at [port 5182](http://127.0.0.1:5182), and native Swagger runs at [port 5274](http://localhost:5274/swagger).
 
 ```sh
 dotnet build backend/TicketTracker.sln -c Release --no-restore
@@ -47,18 +58,14 @@ npm run build --prefix frontend
 npm test --prefix frontend
 ```
 
-Playwright uses local Chrome by default. For the live suite, run the native API against a disposable migrated database and provision a temporary account. Export its credentials as `TICKETFLOW_E2E_EMAIL` and `TICKETFLOW_E2E_PASSWORD`. Stop the local Vite process and run `TICKETFLOW_LIVE=1 npm test --prefix frontend`. For the Compose alternative, set `TICKETFLOW_BROWSER_URL=http://127.0.0.1:8095` as well. Backend SQL fixtures create and remove their own temporary databases. See [CI/CD](docs/CI_CD.md) for equivalent commands and hosted workflow status.
+For the full live Playwright suite, migrate a disposable database, provision a temporary account, and supply `TICKETFLOW_E2E_EMAIL` and `TICKETFLOW_E2E_PASSWORD` through the test environment. Use `TICKETFLOW_LIVE=1` and, for Docker, `TICKETFLOW_BROWSER_URL=http://127.0.0.1:8095`. [CI and test instructions](docs/CI_CD.md) · [Authentication test evidence](docs/AUTHENTICATION_TEST_EVIDENCE.md)
 
-## Design, scope and assessment answers
+## CI and Azure readiness
 
-One API owns ticket workflows and uses EF Core directly. Public DTOs isolate persistence fields. SQL Server performs pagination and aggregation. TanStack Query handles server state and runtime schemas verify HTTP responses. [.NET 10 and architecture decisions](docs/ARCHITECTURE.md) · [API contract](docs/API_CONTRACT.md) · [Assumptions](docs/ASSUMPTIONS.md)
+GitHub Actions covers backend, SQL Server, frontend, and browser verification. Deployment configuration is included and validated offline. No Azure resources have been provisioned and the application has not been deployed to Azure. Azure CD is manual and requires explicit enablement, confirmation, and passing CI on the selected commit. [Azure deployment guide](docs/AZURE_DEPLOYMENT_GUIDE.md) · [Azure architecture](docs/AZURE_ARCHITECTURE.md) · [Cost estimate](docs/AZURE_COST_ESTIMATE.md)
 
-TicketFlow requires sign-in for ticket writes. Guest reads are intended for synthetic local data. Restrict access to confidential tickets and require TLS before deployment. SQL Server Developer Edition under x64 emulation is a local workaround. Production planning also needs secret management and operational safeguards. Improvements include concurrency tokens, a database readiness endpoint and broader accessibility verification. [Deployment guide](docs/DEPLOYMENT_GUIDE.md) · [Known limitations](docs/KNOWN_LIMITATIONS.md)
+## Assumptions and follow-ups
 
-[Part 2 C# and SQL reviews](REVIEW.md) · [AI design bonus](BONUS.md)
+Guest reads are intended for synthetic data. A confidential deployment requires read authorization and trusted HTTPS. Ticket updates use last-write-wins. A concurrency token, SQL readiness check, and broader accessibility testing would be useful next steps. [Assumptions](docs/ASSUMPTIONS.md) · [Known limitations](docs/KNOWN_LIMITATIONS.md)
 
-[Authentication setup](docs/AUTHENTICATION.md) · [Authentication test evidence](docs/AUTHENTICATION_TEST_EVIDENCE.md)
-
-## Azure deployment configuration
-
-Azure infrastructure templates and deployment workflows are included. Azure resources have not been provisioned and TicketFlow has not been deployed to Azure. The deployment workflow is manual and disabled by default. [Azure deployment guide](docs/AZURE_DEPLOYMENT_GUIDE.md) · [Azure architecture](docs/AZURE_ARCHITECTURE.md) · [Cost estimate](docs/AZURE_COST_ESTIMATE.md)
+[C# and SQL code reviews](REVIEW.md) · [Optional AI design](BONUS.md)
