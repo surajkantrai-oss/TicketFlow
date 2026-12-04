@@ -76,6 +76,8 @@ if (migrate)
         throw new InvalidOperationException("ConnectionStrings:TicketTracker is required for migrations.");
 
     await DatabaseMigration.RunAsync(app.Services, connectionString, CancellationToken.None);
+    if (app.Configuration["AzureSql:RuntimePassword"] is { } runtimePassword)
+        await AzureSqlRuntimeUser.EnsureAsync(connectionString, runtimePassword, CancellationToken.None);
     return 0;
 }
 
