@@ -1,0 +1,108 @@
+name: Azure deployment
+
+'on':
+  workflow_dispatch:
+    inputs:
+      confirm_deployment:
+        description: Confirm the approved Azure deployment and potential charges
+        type: boolean
+        required: true
+        default: false
+      provision_reviewer:
+        description: Create the explicitly configured reviewer account if absent
+        type: boolean
+        required: false
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: azure-demo-deployment
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Require the current default-branch tip and successful CI for this SHA
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          DEPLOY_ENABLED: ${{ vars.AZURE_DEPLOY_ENABLED }}
+          CONFIRMED: ${{ inputs.confirm_deployment }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ $GITHUB_EVENT_NAME != workflow_dispatch || "$DEPLOY_ENABLED" != true ||
+                "$CONFIRMED" != true || "$GITHUB_REF_TYPE" != branch ||
+                "$GITHUB_REF_PROTECTED" != true || "$GITHUB_REF_NAME" != "$DEFAULT_BRANCH" ]]; then
+            echo 'Azure deployment was denied by the manual release guard.' >&2
+            exit 1
+          fi
+          branch=$(jq -nr --arg value "$DEFAULT_BRANCH" '$value | @uri')
+          tip=$(gh api "repos/$GITHUB_REPOSITORY/branches/$branch" --jq .commit.sha)
+          [[ "$tip" == "$GITHUB_SHA" ]]
+          gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" \
+            -f head_sha="$GITHUB_SHA" -f branch="$DEFAULT_BRANCH" -f event=push -f per_page=30 |
+            jq -e --arg sha "$GITHUB_SHA" '.workflow_runs | sort_by(.run_number) | last | .head_sha == $sha and .conclusion == "success"' >/dev/null
+
+  deploy:
+    needs: preflight
+    if: >-
+      ${{ needs.preflight.result == 'success' && github.event_name == 'workflow_dispatch'
+        && vars.AZURE_DEPLOY_ENABLED == 'true' && inputs.confirm_deployment == true
+        && github.ref_type == 'branch' && github.ref_protected
+        && github.ref_name == github.event.repository.default_branch }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    environment: azure-demo
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AZURE_DEPLOY_ENABLED: ${{ vars.AZURE_DEPLOY_ENABLED }}
+      CONFIRM_DEPLOYMENT: ${{ inputs.confirm_deployment }}
+      PROVISION_REVIEWER: ${{ inputs.provision_reviewer }}
+      AZURE_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+      AZURE_LOCATION: ${{ vars.AZURE_LOCATION }}
+      AZURE_NAME_PREFIX: ${{ vars.AZURE_NAME_PREFIX }}
+      AZURE_REGISTRY_NAME: ${{ vars.AZURE_REGISTRY_NAME }}
+      AZURE_SQL_SERVER_NAME: ${{ vars.AZURE_SQL_SERVER_NAME }}
+      AZURE_CORE_OUTPUT: none
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Re-check default-branch tip after environment approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          branch=$(jq -nr --arg value "$AZURE_DEFAULT_BRANCH" '$value | @uri')
+          [[ $(gh api "repos/$GITHUB_REPOSITORY/branches/$branch" --jq .commit.sha) == "$GITHUB_SHA" ]]
+      - name: Verify configuration before Azure login
+        env: &runtime-secrets
+          AZURE_SQL_ADMIN_PASSWORD: ${{ secrets.AZURE_SQL_ADMIN_PASSWORD }}
+          AZURE_SQL_RUNTIME_PASSWORD: ${{ secrets.AZURE_SQL_RUNTIME_PASSWORD }}
+          AZURE_JWT_SIGNING_KEY: ${{ secrets.AZURE_JWT_SIGNING_KEY }}
+          AZURE_REVIEWER_EMAIL: ${{ vars.AZURE_REVIEWER_EMAIL }}
+          AZURE_REVIEWER_DISPLAY_NAME: ${{ vars.AZURE_REVIEWER_DISPLAY_NAME }}
+          AZURE_REVIEWER_PASSWORD: ${{ secrets.AZURE_REVIEWER_PASSWORD }}
+        run: scripts/azure/deploy.sh check
+      - uses: azure/login@0949e32778441b2c442592b7a0e6313466dc8f29 # v3.0.2
+        with:
+          client-id: ${{ env.AZURE_CLIENT_ID }}
+          tenant-id: ${{ env.AZURE_TENANT_ID }}
+          subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
+      - name: Apply infrastructure, migrate and release
+        env: *runtime-secrets
+        run: scripts/azure/deploy.sh deploy
