@@ -20,3 +20,7 @@ npm run build --prefix frontend
 With the native API running and its disposable database migrated, provision a temporary reviewer and export `TICKETFLOW_E2E_EMAIL` and `TICKETFLOW_E2E_PASSWORD` before browser testing. Then run `TICKETFLOW_LIVE=1 npm test --prefix frontend`. This defaults to local Chrome. To test the containers instead, migrate and start them, then run `TICKETFLOW_LIVE=1 TICKETFLOW_BROWSER_URL=http://127.0.0.1:8095 npm test --prefix frontend` against a disposable database. The Playwright configuration uses the supplied URL directly in that case.
 
 CI workflow: **implemented**. The workflow syntax and local equivalents were checked on macOS using the existing SQL Server and local Chrome. GitHub-hosted execution on Linux has not been verified. [Playwright CI documentation](https://playwright.dev/docs/ci)
+
+## Azure readiness
+
+The existing CI workflow still verifies backend, SQL, browser and frontend behavior. `azure-validate.yml` provides subscription-free checks for infrastructure changes. `azure-deploy.yml` requires a protected default-branch manual dispatch, an explicit confirmation, positive enablement and passing CI for the exact commit. No push invokes Azure deployment. Only the guarded deployment job can request an OIDC token. The private GitHub environment must be configured by an authorized operator. Hosted CI, validation and deployment have not run. [Azure deployment guide](AZURE_DEPLOYMENT_GUIDE.md)

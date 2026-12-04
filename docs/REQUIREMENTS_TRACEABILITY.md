@@ -29,7 +29,7 @@ Status reflects the Phase 5 handoff. The [QA matrix](QA_TEST_MATRIX.md) records 
 | P1-OPT-01 | Docker or Compose setup | 3 | Optional | 0, 5 | Compose configuration, app packaging and SQL-backed workflow | Implemented and verified locally |
 | P1-OPT-02 | Simple JWT authentication for edits | 3 | Optional | 5A | Guests can read. Only active signed-in users can create, edit, change status or delete. | Implemented with SQL, API and browser coverage. |
 | P1-OPT-03 | CI pipeline | 3 | Optional | 0, 5 | GitHub Actions file builds and tests with SQL and Chromium | Implemented; local equivalent passed; hosted run pending |
-| P1-OPT-04 | Live Azure deployment | 3 | Optional | Later | URL works | Deferred; no paid provisioning authorized |
+| P1-OPT-04 | Live Azure deployment | 3 | Optional | 5B configuration only | A live Azure URL serves the application | Bicep and manual CD prepared. Live deployment remains deferred. |
 | P1-SUB-01 | Meaningful Git history | 3 | Mandatory | 0-3 | Focused non-empty commits | Implemented and verified |
 | P1-SUB-02 | README covers setup, choices, assumptions, improvements | 3 | Mandatory | 0 | Sections are present and accurate | Implemented |
 | P2-01 | Review both C# and SQL samples comprehensively | 3-5 | Mandatory | 4 | `REVIEW.md` covers both samples | Complete |

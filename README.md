@@ -58,3 +58,7 @@ TicketFlow requires sign-in for ticket writes. Guest reads are intended for synt
 [Part 2 C# and SQL reviews](REVIEW.md) · [AI design bonus](BONUS.md)
 
 [Authentication setup](docs/AUTHENTICATION.md) · [Authentication test evidence](docs/AUTHENTICATION_TEST_EVIDENCE.md)
+
+## Azure deployment configuration
+
+Azure infrastructure templates and deployment workflows are included. Azure resources have not been provisioned and TicketFlow has not been deployed to Azure. The deployment workflow is manual and disabled by default. [Azure deployment guide](docs/AZURE_DEPLOYMENT_GUIDE.md) · [Azure architecture](docs/AZURE_ARCHITECTURE.md) · [Cost estimate](docs/AZURE_COST_ESTIMATE.md)
